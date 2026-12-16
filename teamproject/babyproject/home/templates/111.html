@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>육아기록 | 아가랑</title>
+
+    <style>
+        :root {
+            --background: #f8f7f3;
+            --surface: #ffffff;
+            --text: #25342f;
+            --muted: #596760;
+            --line: #e5e8e2;
+            --green: #365d4c;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            background: var(--background);
+            font-family: Pretendard, "Malgun Gothic", sans-serif;
+            line-height: 1.5;
+        }
+
+        .record-page {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 32px 20px 48px;
+        }
+
+        h1, h2, p, dl, dd {
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 30px;
+            letter-spacing: -0.04em;
+        }
+
+        h2 {
+            font-size: 18px;
+        }
+
+        .profile {
+            margin-top: 16px;
+            padding: 20px;
+            background: #eaf0e8;
+            border-radius: 20px;
+        }
+
+        .profile p {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .record-section {
+            margin-top: 28px;
+        }
+
+        .summary, .record-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .summary > div {
+            padding: 12px 6px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            text-align: center;
+        }
+
+        .summary dt {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .summary dd {
+            margin-top: 4px;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .record-actions a {
+            display: grid;
+            place-items: center;
+            min-height: 54px;
+            padding: 8px 4px;
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .sleep-link {
+            background: #eae8f6;
+        }
+
+        .feeding-link {
+            background: #f8e9db;
+        }
+
+        .diaper-link {
+            background: #e6efe5;
+        }
+
+        a:focus-visible {
+            outline: 2px solid var(--green);
+            outline-offset: 3px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .all-records {
+            color: var(--green);
+            font-size: 14px;
+            font-weight: 700;
+            text-underline-offset: 3px;
+        }
+
+        .record-list {
+            margin: 12px 0 0;
+            padding: 0 16px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--surface);
+            list-style: none;
+        }
+
+        .record-list li {
+            display: grid;
+            grid-template-columns: 48px 1fr auto;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 0;
+            font-size: 14px;
+        }
+
+        .record-list li + li {
+            border-top: 1px solid var(--line);
+        }
+
+        .record-list time,
+        .record-detail {
+            color: var(--muted);
+        }
+
+        .record-detail {
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <main class="record-page">
+        <h1>육아기록</h1>
+
+        <section class="profile" aria-labelledby="baby-name">
+            <h2 id="baby-name">하루</h2>
+            <p>생후 4개월</p>
+        </section>
+
+        <section class="record-section" aria-labelledby="summary-title">
+            <h2 id="summary-title">오늘의 요약</h2>
+
+            <dl class="summary">
+                <div>
+                    <dt>수면</dt>
+                    <dd>3시간 20분</dd>
+                </div>
+                <div>
+                    <dt>수유</dt>
+                    <dd>2회</dd>
+                </div>
+                <div>
+                    <dt>기저귀</dt>
+                    <dd>3회</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="record-section" aria-labelledby="actions-title">
+            <h2 id="actions-title">기록하기</h2>
+
+            <nav class="record-actions" aria-labelledby="actions-title">
+                <a class="sleep-link" href="/records/sleep/new/">수면 기록</a>
+                <a class="feeding-link" href="/records/feeding/new/">수유 기록</a>
+                <a class="diaper-link" href="/records/diaper/new/">기저귀 기록</a>
+            </nav>
+        </section>
+
+        <section class="record-section" aria-labelledby="recent-title">
+            <div class="section-heading">
+                <h2 id="recent-title">최근 기록</h2>
+                <a class="all-records" href="/records/history/">전체 기록 보기</a>
+            </div>
+
+            <ul class="record-list">
+                <li>
+                    <time datetime="11:20">11:20</time>
+                    <strong>수유</strong>
+                    <span class="record-detail">분유 120 mL</span>
+                </li>
+                <li>
+                    <time datetime="10:40">10:40</time>
+                    <strong>기저귀</strong>
+                    <span class="record-detail">소변</span>
+                </li>
+                <li>
+                    <time datetime="10:10">10:10</time>
+                    <strong>수면</strong>
+                    <span class="record-detail">낮잠 종료 · 50분</span>
+                </li>
+            </ul>
+        </section>
+    </main>
+</body>
+</html>

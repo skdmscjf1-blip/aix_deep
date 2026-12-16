@@ -1,0 +1,9 @@
+coverage:
+  status:
+    patch: off
+    project:
+      default:
+        # basic
+        target: 60%
+        threshold: 5%
+        if_ci_failed: error

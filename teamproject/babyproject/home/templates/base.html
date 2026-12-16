@@ -1,7 +1,11 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="ko">
-<link rel='stylesheet' href='/static/css/index.css'>
+    <link rel='stylesheet' href='/static/css/index.css'>
+    {% block css-block %}
+    <link rel="stylesheet" href="{% static 'css/record_main.css' %}">
+
+    {% endblock css-block %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +13,7 @@
     <title>하루안아</title>
 
 {% block script-block %}
+
 {% endblock script-block %}
 </head>
 

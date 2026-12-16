@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css-block %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/mcord.css' %}">
+{% endblock css-block %}
+
+{% block container-block %}
+<section class="record-main" aria-labelledby="record-main-title">
+
+    <div class="record-header">
+        <div>
+            <h1 id="record-main-title">육아 기록</h1>
+            <p>수면 · 수유 · 기저귀를 간편하게 기록해요.</p>
+        </div>
+
+        {% if rabbit_image_url %}
+            <img class="record-rabbit" src="{{ rabbit_image_url }}" alt="">
+        {% endif %}
+    </div>
+
+    <nav aria-label="육아 기록 메뉴">
+        <div class="record-row">
+            <a class="record-button" href="/records/sleep/new/">
+                <span class="record-dot sleep-dot" aria-hidden="true"></span>
+                <span>수면 기록</span>
+                <span class="record-arrow" aria-hidden="true">›</span>
+            </a>
+        </div>
+
+        <div class="record-row">
+            <a class="record-button" href="/records/feeding/new/">
+                <span class="record-dot feeding-dot" aria-hidden="true"></span>
+                <span>수유 기록</span>
+                <span class="record-arrow" aria-hidden="true">›</span>
+            </a>
+        </div>
+
+        <div class="record-row">
+            <a class="record-button" href="/records/diaper/new/">
+                <span class="record-dot diaper-dot" aria-hidden="true"></span>
+                <span>기저귀 기록</span>
+                <span class="record-arrow" aria-hidden="true">›</span>
+            </a>
+        </div>
+    </nav>
+
+    <section class="recent-records" aria-labelledby="recent-records-title">
+        <div class="record-row">
+            <div class="recent-heading">
+                <h2 id="recent-records-title">최근 기록</h2>
+                <a href="/records/history/">전체보기 <span aria-hidden="true">›</span></a>
+            </div>
+        </div>
+
+        <ul class="recent-list">
+            <li>
+                <span class="record-dot diaper-dot" aria-hidden="true"></span>
+                <time class="record-time" datetime="12:40">12:40</time>
+                <span>기저귀 · 소변</span>
+            </li>
+            <li>
+                <span class="record-dot feeding-dot" aria-hidden="true"></span>
+                <time class="record-time" datetime="12:20">12:20</time>
+                <span>수유 · 120 mL</span>
+            </li>
+            <li>
+                <span class="record-dot sleep-dot" aria-hidden="true"></span>
+                <span class="record-time">
+                    <time datetime="11:00">11:00</time>–<time datetime="12:00">12:00</time>
+                </span>
+                <span>수면 · 1시간</span>
+            </li>
+        </ul>
+    </section>
+
+</section>
+{% endblock container-block %}

@@ -1,0 +1,157 @@
+.record-main {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px 16px 24px;
+    background: #F7F7F1;
+    border-radius: 9px;
+    color: #151715;
+    font-family: "Pretendard", "Malgun Gothic", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* 공통 레이아웃의 본문 높이에 맞춤 */
+.content > .record-main {
+    flex: 0 0 auto;
+}
+
+.record-main h1,
+.record-main h2,
+.record-main p {
+    margin: 0;
+}
+
+.record-main a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.record-main a:focus-visible {
+    outline: 2px solid #245C12;
+    outline-offset: 2px;
+}
+
+/* 제목 */
+.record-main .record-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 18px 38px;
+}
+
+.record-main h1,
+.record-main h2,
+.record-main .record-button,
+.record-main .record-number {
+    font-family: "NanumSquareRound", "나눔스퀘어라운드", "Malgun Gothic", sans-serif;
+    font-weight: 700;
+}
+
+.record-main h1 {
+    font-size: 20px;
+}
+
+.record-main h2 {
+    font-size: 18px;
+}
+
+.record-main .record-header p {
+    margin-top: 4px;
+    color: #60665E;
+}
+
+.record-main .record-rabbit {
+    width: 88px;
+}
+
+/* 번호와 기록 버튼 */
+.record-main .record-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+
+
+.record-main .record-button {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 10px;
+    min-height: 50px;
+    padding: 8px 14px;
+    border: 1px solid #D5E5CB;
+    border-radius: 9px;
+    background: #EDF5E6;
+    color: #315522;
+    font-size: 18px;
+}
+
+.record-main .record-arrow {
+    margin-left: auto;
+    font-size: 22px;
+    line-height: 1;
+}
+
+/* 버튼과 최근 기록에 공통으로 쓰는 활동별 색상 점 */
+.record-main .record-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.record-main .sleep-dot {
+    background: #A287CE;
+}
+
+.record-main .feeding-dot {
+    background: #EA9C62;
+}
+
+.record-main .diaper-dot {
+    background: #6AAA80;
+}
+
+/* 최근 기록 */
+.record-main .recent-records {
+    margin-top: 22px;
+}
+
+.record-main .recent-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 10px;
+}
+
+.record-main .recent-heading a {
+    color: #315522;
+    font-size: 13px;
+}
+
+.record-main .recent-list {
+    margin: 0 0 0 38px;
+    padding: 0;
+    border-top: 1px solid #DFE4DA;
+    list-style: none;
+}
+
+.record-main .recent-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #DFE4DA;
+}
+
+.record-main .record-time {
+    flex-shrink: 0;
+    width: 96px;
+    font-size: 13px;
+}
