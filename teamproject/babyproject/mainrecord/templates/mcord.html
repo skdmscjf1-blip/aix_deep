@@ -2,8 +2,7 @@
 {% load static %}
 
 {% block css-block %}
-    {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/mcord.css' %}">
+<link rel="stylesheet" href="{% static 'css/mcord.css' %}">
 {% endblock css-block %}
 
 {% block container-block %}
@@ -22,7 +21,7 @@
 
     <nav aria-label="육아 기록 메뉴">
         <div class="record-row">
-            <a class="record-button" href="/records/sleep/new/">
+            <a class="record-button" href="/msleep/cordsleep/">
                 <span class="record-dot sleep-dot" aria-hidden="true"></span>
                 <span>수면 기록</span>
                 <span class="record-arrow" aria-hidden="true">›</span>

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block css-block %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/cordsleep.css' %}">
+{% endblock css-block %}
+
+{% block container-block %}
+<section class="sleep-record" aria-labelledby="sleep-title">
+
+    <a class="sleep-back" href="/mainrecord/mcord/">‹ 육아 기록</a>
+
+    <h1 id="sleep-title">
+        <span class="sleep-dot" aria-hidden="true"></span>
+        수면 기록
+    </h1>
+    <p class="sleep-description">아이가 잠든 시간과 깬 시간을 기록해요.</p>
+
+    <form class="sleep-form" method="post">
+        {% csrf_token %}
+
+        <fieldset class="sleep-field">
+            <legend>수면 종류</legend>
+
+            <div class="sleep-options">
+                <label>
+                    <input type="radio" name="sleep_type" value="nap" required>
+                    낮잠
+                </label>
+
+                <label>
+                    <input type="radio" name="sleep_type" value="night">
+                    밤잠
+                </label>
+            </div>
+        </fieldset>
+
+        <div class="sleep-field">
+            <label for="sleep_start">잠든 일시</label>
+            <input type="datetime-local" id="sleep_start"
+                   name="sleep_start" required>
+        </div>
+
+        <div class="sleep-field">
+            <label for="sleep_end">깬 일시</label>
+            <input type="datetime-local" id="sleep_end"
+                   name="sleep_end" aria-describedby="sleep-end-help" required>
+            <p class="sleep-help" id="sleep-end-help">
+                자정을 넘겨 깼다면 다음 날 날짜를 선택해 주세요.
+            </p>
+        </div>
+
+        {% if error_message %}
+            <p class="sleep-error" role="alert">{{ error_message }}</p>
+        {% endif %}
+
+        <button class="sleep-save" type="submit">수면 기록 저장</button>
+    </form>
+
+</section>
+{% endblock container-block %}

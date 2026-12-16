@@ -1,0 +1,118 @@
+.sleep-record {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px 16px 24px;
+    background: #FFFFFF;
+    color: #151715;
+    font-family: "Pretendard", "Malgun Gothic", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.sleep-record .sleep-back {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: #315522;
+    text-decoration: none;
+}
+
+.sleep-record h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 20px;
+}
+
+.sleep-record h1,
+.sleep-record .sleep-save {
+    font-family: "NanumSquareRound", "나눔스퀘어라운드", "Malgun Gothic", sans-serif;
+    font-weight: 700;
+}
+
+.sleep-record .sleep-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #A287CE;
+}
+
+.sleep-record .sleep-description,
+.sleep-record .sleep-help {
+    margin: 5px 0 0;
+    color: #60665E;
+}
+
+.sleep-record .sleep-form {
+    max-width: 640px;
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 9px;
+    background: #F7F7F1;
+}
+
+.sleep-record .sleep-field {
+    min-width: 0;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+}
+
+.sleep-record .sleep-field legend,
+.sleep-record .sleep-field > label {
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 700;
+}
+
+.sleep-record .sleep-options {
+    display: flex;
+    gap: 10px;
+}
+
+.sleep-record .sleep-options label {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #D5E5CB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    cursor: pointer;
+}
+
+.sleep-record input[type="datetime-local"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #D5E5CB;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #151715;
+    font: inherit;
+}
+
+.sleep-record .sleep-help {
+    font-size: 13px;
+}
+
+.sleep-record .sleep-error {
+    margin: 0 0 12px;
+    color: #A12828;
+}
+
+.sleep-record .sleep-save {
+    width: 100%;
+    min-height: 50px;
+    padding: 8px 12px;
+    border: 1px solid #D5E5CB;
+    border-radius: 9px;
+    background: #EDF5E6;
+    color: #315522;
+    font-size: 18px;
+    cursor: pointer;
+}
