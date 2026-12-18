@@ -1,23 +1,5 @@
-<!-- 실시간 수유 기록 : sleep_timer.html 다음에 include -->
-<style>
-    #feed-live { display:flex; align-items:center; gap:16px; padding:16px 20px;
-        border-radius:13px; background:#FAEADB; color:#A26130; margin-bottom:18px; }
-    #feed-live .feed-live-state { display:flex; align-items:center; gap:10px; flex:1; }
-    #feed-live .feed-live-clock { flex:1; border-left:1px solid #E5D0BD; padding-left:16px; }
-    #feed-live output { display:block; font-size:26px; font-weight:750; font-variant-numeric:tabular-nums; }
-    #feed-live small { display:block; font-size:12px; color:#60665E; }
-    #feed-live button { border:0; border-radius:10px; background:#315522; color:#fff;
-        min-height:44px; padding:10px 18px; font:inherit; font-weight:650; cursor:pointer; white-space:nowrap; }
-    #feed-live[data-running="true"] button { background:#A26130; }
-    #feed-live button:focus-visible { outline:2px solid #315522;outline-offset:2px; }
-    @media(max-width:440px) {
-        #feed-live { gap:8px; padding:12px; flex-wrap:wrap; }
-        #feed-live .feed-live-state { font-size:13px; }
-        #feed-live .feed-live-clock { padding-left:8px; }
-        #feed-live output { font-size:20px; }
-        #feed-live button { padding:8px 12px; font-size:13px; }
-    }
-</style>
+<!-- 실시간 수유 기록 : 수면 타이머와 독립적으로 include -->
+<link rel='stylesheet' href='/static/home/css/feeding_timer.css/'>
 <section id="feed-live" data-running="false" aria-label="실시간 수유 기록">
     <div class="feed-live-state">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -31,51 +13,140 @@
     </div>
     <button type="button" id="feed-live-toggle">수유 시작</button>
 </section>
+
+<!-- 수유 타이머 : 수면 파일이나 공통 JavaScript에 의존하지 않습니다. -->
 <script>
 (function () {
-    // sleep_timer.html 안에 작성한 공통 함수만 사용합니다.
-    const behavior = window.mompaBehavior;
     const panel = document.getElementById('feed-live');
     const label = document.getElementById('feed-live-label');
     const clock = document.getElementById('feed-live-time');
     const detail = document.getElementById('feed-live-start');
     const button = document.getElementById('feed-live-toggle');
+
+    // 수유만의 저장 키 및 상태. 수면과 다른 키를 사용합니다.
+    const key = 'mompa.feed.demo.v2';
+    const oldSharedKey = 'mompa.behavior.demo.v1';
+    let state = {start:null,pendingFeed:null,lastFeed:null};
+    let storageOK = true;
     let interval = null;
-    if (!behavior) {
-        button.disabled = true;
-        detail.textContent = '수면 타이머를 먼저 연결해 주세요.';
-        return;
+
+    function restore() {
+        try {
+            const saved = sessionStorage.getItem(key);
+            if (saved !== null) {
+                state = JSON.parse(saved) || {start:null,pendingFeed:null,lastFeed:null};
+            } else {
+                // 기존 버전에서 진행 중이거나 입력 대기인 기록을 이어서 사용합니다.
+                const shared = JSON.parse(sessionStorage.getItem(oldSharedKey) || 'null');
+                if (shared) state = {start:shared.feed,pendingFeed:shared.pendingFeed,lastFeed:shared.lastFeed};
+            }
+        } catch (error) { storageOK = false; }
+        if (!state || typeof state !== 'object') state = {start:null,pendingFeed:null,lastFeed:null};
+        if (!Number.isFinite(state.start) || state.start <= 0 || state.start > Date.now()) state.start = null;
+        for (const type of ['pendingFeed','lastFeed']) {
+            const item = state[type];
+            if (!item || !Number.isFinite(item.start) || item.start <= 0 || item.start > Date.now() ||
+                (item.end === null ? type !== 'lastFeed' : !Number.isFinite(item.end) || item.end < item.start || item.end > Date.now())) state[type] = null;
+        }
+        if (state.pendingFeed) state.start = null;
+        persist();
+    }
+    function persist() {
+        try { sessionStorage.setItem(key, JSON.stringify(state)); }
+        catch (error) { storageOK = false; }
+    }
+    function publish() {
+        persist();
+        render();
+    }
+    const pad = n => String(n).padStart(2,'0');
+    function elapsed(start,end=Date.now()) {
+        const seconds = Math.max(0,Math.floor((end-start)/1000));
+        return [Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(pad).join(':');
+    }
+    function time(ms) {
+        return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
     }
     function tick() {
-        const state = behavior.get();
-        if (state.feed !== null) clock.textContent = behavior.elapsed(state.feed);
+        if (state.start !== null) clock.textContent = elapsed(state.start);
     }
     function render() {
         clearInterval(interval);
-        const state = behavior.get();
-        const running = state.feed !== null;
+        const running = state.start !== null;
         const pending = state.pendingFeed;
         panel.dataset.running = String(running);
         label.textContent = running ? '현재 수유 중' : pending ? '수유 입력 대기' : '실시간 수유 기록';
         button.textContent = running ? '수유 종료' : pending ? '기록 완료' : '수유 시작';
-        clock.textContent = running ? behavior.elapsed(state.feed) :
-            pending ? behavior.elapsed(pending.start,pending.end) :
-            state.lastFeed ? (state.lastFeed.end===null?'--:--:--':behavior.elapsed(state.lastFeed.start,state.lastFeed.end)) : '00:00:00';
-        detail.textContent = running ? '시작 ' + behavior.time(state.feed) + (state.sleep !== null?' · 수면 동시 기록':'') :
+        clock.textContent = running ? elapsed(state.start) :
+            pending ? elapsed(pending.start,pending.end) :
+            state.lastFeed ? (state.lastFeed.end===null?'--:--:--':elapsed(state.lastFeed.start,state.lastFeed.end)) : '00:00:00';
+        detail.textContent = running ? '시작 ' + time(state.start) :
             pending ? '수유 종료 · 상세 입력 필요' : state.lastFeed ? '입력 확인 · DB 미저장' : '시연용 · DB 미연동';
-        if (!behavior.storageOK()) detail.textContent += ' · 현재 화면에서만 유지';
+        if (!storageOK) detail.textContent += ' · 현재 화면에서만 유지';
+        // 화면이 보일 때만 계산하므로 서버 요청이나 백그라운드 타이머 증가가 없습니다.
         if (running && !document.hidden) interval = setInterval(tick,1000);
     }
+
+    function openFeedForm() {
+        // 수유 상세 입력에만 이벤트를 전달합니다.
+        // 입력 팝업을 닫아도 pendingFeed는 유지됩니다.
+        if (!document.getElementById('feed-modal')) {
+            alert('수유 입력창을 연결해 주세요. 종료된 기록은 입력 대기 상태로 유지됩니다.');
+            return;
+        }
+        document.dispatchEvent(new Event('mompa:feed-pending'));
+    }
+
     button.addEventListener('click',function () {
-        const state = behavior.get();
-        if (state.feed !== null) behavior.stop('feed');
-        else if (state.pendingFeed) behavior.openFeedForm();
-        else behavior.start('feed');
+        if (state.start !== null) {
+            const now = Date.now();
+            if (now < state.start) { alert('기기 시간이 변경되었습니다. 현재 시각을 확인해 주세요.'); return; }
+            state.pendingFeed = {start:state.start,end:now};
+            state.start = null;
+            publish();
+            openFeedForm();
+        } else if (state.pendingFeed) {
+            openFeedForm();
+        } else {
+            // 수면 실행 여부와 관계없이 수유를 즉시 시작합니다.
+            state.start = Date.now();
+            publish();
+        }
     });
-    document.addEventListener('mompa:behavior-change',render);
+
+    // 수유 직접 입력 팝업과 연결하는 수유 전용 함수입니다.
+    // 수면 타이머는 이 함수를 사용하지 않으며, include 순서도 관계없습니다.
+    window.mompaFeed = {
+        get() { return JSON.parse(JSON.stringify({feed:state.start,pendingFeed:state.pendingFeed,lastFeed:state.lastFeed})); },
+        completeFeed(record) {
+            if (state.start !== null) return false;
+            if (state.pendingFeed) {
+                // 이전에 열렸던 수유 입력 팝업이 다른 기록을 저장하는 것을 방지합니다.
+                if (record.start !== state.pendingFeed.start || record.end !== state.pendingFeed.end) return false;
+                state.lastFeed = {...state.pendingFeed};
+                state.pendingFeed = null;
+            } else {
+                if (!Number.isFinite(record.start) || record.start <= 0 || record.start > Date.now() ||
+                    (record.end !== null && (!Number.isFinite(record.end) || record.end < record.start || record.end > Date.now()))) return false;
+                state.lastFeed = {start:record.start,end:record.end};
+            }
+            publish();
+            return true;
+        },
+        discardFeed(record) {
+            if (!record || !state.pendingFeed || record.start !== state.pendingFeed.start || record.end !== state.pendingFeed.end) return false;
+            state.pendingFeed = null;
+            publish();
+            return true;
+        }
+    };
     document.addEventListener('visibilitychange',render);
     window.addEventListener('pagehide',() => clearInterval(interval));
-    window.addEventListener('pageshow',render);
+    window.addEventListener('pageshow',event => {
+        if (event.persisted && storageOK) restore();
+        render();
+    });
+    restore();
     render();
 })();
 </script>

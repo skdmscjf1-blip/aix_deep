@@ -1,7 +1,5 @@
 <!-- 1. CSS : 실시간 수면 기록 전용 스타일 (공통 CSS 변경 없음) -->
-
-<link rel='stylesheet' href=/static/home/css/sleep_timer.css/>
-
+<link rel='stylesheet' href=/static/home/css/sleep_timer.css>
 <!-- 2. HTML : 메인 상단에 include하는 부분 템플릿 -->
 <section id="sleep-live" data-running="false" aria-label="실시간 수면 기록">
     <div class="sleep-live-state">
@@ -15,7 +13,9 @@
     <button type="button" id="sleep-live-toggle">수면 시작</button>
 </section>
 
-<!-- 3. JavaScript : 서버 요청 없이 브라우저에서 시간 계산 -->
+
+
+<!-- 3. JavaScript : 수면 전용 타이머. 수유 파일 없이도 동작합니다. -->
 <script>
 (function () {
     const panel = document.getElementById('sleep-live');
@@ -23,59 +23,91 @@
     const clock = document.getElementById('sleep-live-time');
     const detail = document.getElementById('sleep-live-start');
     const button = document.getElementById('sleep-live-toggle');
-    // 시연 단계: 현재 탭에서만 시작 시간 유지. 실제 서비스에서는 아이별 DB 기록으로 교체.
-    const key = 'mompa.sleep.demo.start';
-    let start = null;
-    let interval = null;
-    try {
-        const saved = sessionStorage.getItem(key);
-        if (saved && Number.isFinite(Number(saved)) && Number(saved) > 0) start = Number(saved);
-    } catch (error) { /* 저장소 사용 불가 시 현재 화면에서만 동작 */ }
 
-    // 초를 하나씩 더하지 않고 현재 시간과 시작 시간의 차이를 계산
-    function updateTimer() {
-        if (start === null) return;
-        const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
-        clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60]
-            .map(value => String(value).padStart(2, '0')).join(':');
+    // 수면만의 상태를 저장합니다. 수유 상태와 서로 변경하지 않습니다.
+    const key = 'mompa.sleep.demo.v2';
+    const oldSharedKey = 'mompa.behavior.demo.v1';
+    let state = {start:null, last:null};
+    let storageOK = true;
+    let interval = null;
+
+    // 이전 버전에서 진행 중이던 수면 기록이 있다면 한 번만 옮깁니다.
+    function restore() {
+        try {
+            const saved = sessionStorage.getItem(key);
+            if (saved !== null) {
+                state = JSON.parse(saved) || {start:null,last:null};
+            } else {
+                const shared = JSON.parse(sessionStorage.getItem(oldSharedKey) || 'null');
+                const previous = Number(sessionStorage.getItem('mompa.sleep.demo.start'));
+                state = {start: shared ? shared.sleep : previous || null, last: shared ? shared.lastSleep : null};
+            }
+        } catch (error) { storageOK = false; }
+        // 저장된 값이 잘못되어 있다면 타이머 오류 대신 초기화합니다.
+        if (!state || typeof state !== 'object') state = {start:null,last:null};
+        if (!Number.isFinite(state.start) || state.start <= 0 || state.start > Date.now()) state.start = null;
+        const last = state.last;
+        if (!last || !Number.isFinite(last.start) || !Number.isFinite(last.end) ||
+            last.start <= 0 || last.end < last.start || last.end > Date.now()) state.last = null;
+        persist();
+    }
+    function persist() {
+        try { sessionStorage.setItem(key, JSON.stringify(state)); }
+        catch (error) { storageOK = false; }
     }
 
-    // 화면이 보일 때만 타이머 실행하여 기기 부하 감소
-    function syncTimer() {
-        clearInterval(interval);
-        interval = null;
-        if (start !== null) {
-            updateTimer();
-            if (!document.hidden) interval = setInterval(updateTimer, 1000);
-        }
+    // 초를 누적하지 않고 현재 시각 - 시작 시각으로 계산합니다.
+    const pad = n => String(n).padStart(2,'0');
+    function elapsed(start,end=Date.now()) {
+        const seconds = Math.max(0,Math.floor((end-start)/1000));
+        return [Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(pad).join(':');
+    }
+    function time(ms) {
+        return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
+    }
+    function tick() {
+        if (state.start !== null) clock.textContent = elapsed(state.start);
     }
     function render() {
-        const running = start !== null;
+        clearInterval(interval);
+        const running = state.start !== null;
         panel.dataset.running = String(running);
         label.textContent = running ? '현재 수면 중' : '실시간 수면 기록';
         button.textContent = running ? '수면 종료' : '수면 시작';
-        detail.textContent = running ? '수면 시작 ' + new Intl.DateTimeFormat('ko-KR', {
-            timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-        }).format(new Date(start)) : '시연용 · DB 미연동';
-        syncTimer();
+        clock.textContent = running ? elapsed(state.start) : state.last ? elapsed(state.last.start,state.last.end) : '00:00:00';
+        detail.textContent = running ? '시작 ' + time(state.start) : state.last ? '수면 종료 · DB 미저장' : '시연용 · DB 미연동';
+        if (!storageOK) detail.textContent += ' · 현재 화면에서만 유지';
+        if (running && !document.hidden) interval = setInterval(tick,1000);
     }
+
     button.addEventListener('click', function () {
-        if (start === null) {
-            start = Date.now();
-            try { sessionStorage.setItem(key, String(start)); } catch (error) {}
-            render();
+        // 시작/종료는 수면에만 적용합니다. 수유는 그대로 유지됩니다.
+        if (state.start === null) {
+            state.start = Date.now();
         } else {
-            updateTimer();
-            start = null;
-            try { sessionStorage.removeItem(key); } catch (error) {}
-            render();
-            label.textContent = '수면 종료';
-            detail.textContent = '시연 완료 · DB 미저장';
+            const now = Date.now();
+            if (now < state.start) { alert('기기 시간이 변경되었습니다. 현재 시각을 확인해 주세요.'); return; }
+            state.last = {start:state.start,end:now};
+            state.start = null;
         }
+        persist();
+        render();
     });
-    document.addEventListener('visibilitychange', syncTimer);
-    window.addEventListener('pagehide', () => clearInterval(interval));
-    window.addEventListener('pageshow', syncTimer);
+
+    // 같은 행동을 타이머와 직접 입력으로 중복 등록하지 않도록 안내합니다.
+    document.addEventListener('click',event => {
+        if (event.target.closest('[data-sleep-open]') && state.start !== null) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            alert('실시간 수면을 종료한 뒤 수면 기록을 직접 입력해 주세요.');
+        }
+    },true);
+    document.addEventListener('visibilitychange',render);
+    window.addEventListener('pagehide',() => clearInterval(interval));
+    window.addEventListener('pageshow',event => {
+        if (event.persisted && storageOK) restore();
+        render();
+    });
+    restore();
     render();
 })();
 </script>
