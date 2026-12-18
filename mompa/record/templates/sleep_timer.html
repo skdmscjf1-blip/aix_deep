@@ -1,0 +1,81 @@
+<!-- 1. CSS : 실시간 수면 기록 전용 스타일 (공통 CSS 변경 없음) -->
+
+<link rel='stylesheet' href=/static/home/css/sleep_timer.css/>
+
+<!-- 2. HTML : 메인 상단에 include하는 부분 템플릿 -->
+<section id="sleep-live" data-running="false" aria-label="실시간 수면 기록">
+    <div class="sleep-live-state">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/></svg>
+        <strong id="sleep-live-label" role="status">실시간 수면 기록</strong>
+    </div>
+    <div class="sleep-live-clock">
+        <output id="sleep-live-time" aria-live="off">00:00:00</output>
+        <small id="sleep-live-start">시연용 · DB 미연동</small>
+    </div>
+    <button type="button" id="sleep-live-toggle">수면 시작</button>
+</section>
+
+<!-- 3. JavaScript : 서버 요청 없이 브라우저에서 시간 계산 -->
+<script>
+(function () {
+    const panel = document.getElementById('sleep-live');
+    const label = document.getElementById('sleep-live-label');
+    const clock = document.getElementById('sleep-live-time');
+    const detail = document.getElementById('sleep-live-start');
+    const button = document.getElementById('sleep-live-toggle');
+    // 시연 단계: 현재 탭에서만 시작 시간 유지. 실제 서비스에서는 아이별 DB 기록으로 교체.
+    const key = 'mompa.sleep.demo.start';
+    let start = null;
+    let interval = null;
+    try {
+        const saved = sessionStorage.getItem(key);
+        if (saved && Number.isFinite(Number(saved)) && Number(saved) > 0) start = Number(saved);
+    } catch (error) { /* 저장소 사용 불가 시 현재 화면에서만 동작 */ }
+
+    // 초를 하나씩 더하지 않고 현재 시간과 시작 시간의 차이를 계산
+    function updateTimer() {
+        if (start === null) return;
+        const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
+        clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60]
+            .map(value => String(value).padStart(2, '0')).join(':');
+    }
+
+    // 화면이 보일 때만 타이머 실행하여 기기 부하 감소
+    function syncTimer() {
+        clearInterval(interval);
+        interval = null;
+        if (start !== null) {
+            updateTimer();
+            if (!document.hidden) interval = setInterval(updateTimer, 1000);
+        }
+    }
+    function render() {
+        const running = start !== null;
+        panel.dataset.running = String(running);
+        label.textContent = running ? '현재 수면 중' : '실시간 수면 기록';
+        button.textContent = running ? '수면 종료' : '수면 시작';
+        detail.textContent = running ? '수면 시작 ' + new Intl.DateTimeFormat('ko-KR', {
+            timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).format(new Date(start)) : '시연용 · DB 미연동';
+        syncTimer();
+    }
+    button.addEventListener('click', function () {
+        if (start === null) {
+            start = Date.now();
+            try { sessionStorage.setItem(key, String(start)); } catch (error) {}
+            render();
+        } else {
+            updateTimer();
+            start = null;
+            try { sessionStorage.removeItem(key); } catch (error) {}
+            render();
+            label.textContent = '수면 종료';
+            detail.textContent = '시연 완료 · DB 미저장';
+        }
+    });
+    document.addEventListener('visibilitychange', syncTimer);
+    window.addEventListener('pagehide', () => clearInterval(interval));
+    window.addEventListener('pageshow', syncTimer);
+    render();
+})();
+</script>

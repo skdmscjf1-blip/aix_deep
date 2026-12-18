@@ -1,0 +1,81 @@
+<!-- 실시간 수유 기록 : sleep_timer.html 다음에 include -->
+<style>
+    #feed-live { display:flex; align-items:center; gap:16px; padding:16px 20px;
+        border-radius:13px; background:#FAEADB; color:#A26130; margin-bottom:18px; }
+    #feed-live .feed-live-state { display:flex; align-items:center; gap:10px; flex:1; }
+    #feed-live .feed-live-clock { flex:1; border-left:1px solid #E5D0BD; padding-left:16px; }
+    #feed-live output { display:block; font-size:26px; font-weight:750; font-variant-numeric:tabular-nums; }
+    #feed-live small { display:block; font-size:12px; color:#60665E; }
+    #feed-live button { border:0; border-radius:10px; background:#315522; color:#fff;
+        min-height:44px; padding:10px 18px; font:inherit; font-weight:650; cursor:pointer; white-space:nowrap; }
+    #feed-live[data-running="true"] button { background:#A26130; }
+    #feed-live button:focus-visible { outline:2px solid #315522;outline-offset:2px; }
+    @media(max-width:440px) {
+        #feed-live { gap:8px; padding:12px; flex-wrap:wrap; }
+        #feed-live .feed-live-state { font-size:13px; }
+        #feed-live .feed-live-clock { padding-left:8px; }
+        #feed-live output { font-size:20px; }
+        #feed-live button { padding:8px 12px; font-size:13px; }
+    }
+</style>
+<section id="feed-live" data-running="false" aria-label="실시간 수유 기록">
+    <div class="feed-live-state">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"/><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"/><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"/></g>
+        </svg>
+        <strong id="feed-live-label" role="status">실시간 수유 기록</strong>
+    </div>
+    <div class="feed-live-clock">
+        <output id="feed-live-time" aria-live="off">00:00:00</output>
+        <small id="feed-live-start">시연용 · DB 미연동</small>
+    </div>
+    <button type="button" id="feed-live-toggle">수유 시작</button>
+</section>
+<script>
+(function () {
+    // sleep_timer.html 안에 작성한 공통 함수만 사용합니다.
+    const behavior = window.mompaBehavior;
+    const panel = document.getElementById('feed-live');
+    const label = document.getElementById('feed-live-label');
+    const clock = document.getElementById('feed-live-time');
+    const detail = document.getElementById('feed-live-start');
+    const button = document.getElementById('feed-live-toggle');
+    let interval = null;
+    if (!behavior) {
+        button.disabled = true;
+        detail.textContent = '수면 타이머를 먼저 연결해 주세요.';
+        return;
+    }
+    function tick() {
+        const state = behavior.get();
+        if (state.feed !== null) clock.textContent = behavior.elapsed(state.feed);
+    }
+    function render() {
+        clearInterval(interval);
+        const state = behavior.get();
+        const running = state.feed !== null;
+        const pending = state.pendingFeed;
+        panel.dataset.running = String(running);
+        label.textContent = running ? '현재 수유 중' : pending ? '수유 입력 대기' : '실시간 수유 기록';
+        button.textContent = running ? '수유 종료' : pending ? '기록 완료' : '수유 시작';
+        clock.textContent = running ? behavior.elapsed(state.feed) :
+            pending ? behavior.elapsed(pending.start,pending.end) :
+            state.lastFeed ? (state.lastFeed.end===null?'--:--:--':behavior.elapsed(state.lastFeed.start,state.lastFeed.end)) : '00:00:00';
+        detail.textContent = running ? '시작 ' + behavior.time(state.feed) + (state.sleep !== null?' · 수면 동시 기록':'') :
+            pending ? '수유 종료 · 상세 입력 필요' : state.lastFeed ? '입력 확인 · DB 미저장' : '시연용 · DB 미연동';
+        if (!behavior.storageOK()) detail.textContent += ' · 현재 화면에서만 유지';
+        if (running && !document.hidden) interval = setInterval(tick,1000);
+    }
+    button.addEventListener('click',function () {
+        const state = behavior.get();
+        if (state.feed !== null) behavior.stop('feed');
+        else if (state.pendingFeed) behavior.openFeedForm();
+        else behavior.start('feed');
+    });
+    document.addEventListener('mompa:behavior-change',render);
+    document.addEventListener('visibilitychange',render);
+    window.addEventListener('pagehide',() => clearInterval(interval));
+    window.addEventListener('pageshow',render);
+    render();
+})();
+</script>

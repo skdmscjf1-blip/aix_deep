@@ -1,0 +1,180 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+  <link rel='stylesheet' href='static/css/index11.css'>
+  {% block css-block %}
+
+  {% endblock css-block %}
+  {%  %}
+  <!-- 문서 설정. 화면에 보이는 콘텐츠는 아래 <body> 안에 작성합니다. -->
+  <head>
+    <!-- UTF-8은 한글 표시에 사용합니다. viewport는 모바일 화면 너비에 맞추는 설정입니다. -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- 브라우저 탭에 표시되는 페이지 이름입니다. -->
+    <title>하루안아</title>
+  <!-- 스타일 시작. HTML의 class 이름을 CSS의 .이름과 연결해 디자인을 적용합니다. -->
+
+  <!-- 스타일 끝 -->
+  </head>
+  <!-- 화면 시작. 위에서부터 헤더, 메인 콘텐츠, 푸터 순서로 보입니다. -->
+  <body>
+    <!-- 헤더 시작. 로고, 메뉴, 로그인 링크가 들어갑니다. Django에서는 이 덩어리를 header.html로 옮길 수 있습니다. -->
+    <header>
+      <div class="head">
+        <a class="brand" href="/">하루안아</a>
+        <!-- 상단 메뉴 문구를 수정하는 곳입니다. span은 글자만 표시하고, 주소를 연결할 때는 a 태그를 씁니다. -->
+        <nav class="nav" aria-label="주 메뉴">
+          <span>기록</span>
+          <span>앨범</span>
+          <span>스토어</span>
+          <span>커뮤니티</span>
+        </nav>
+        <!-- 로그인 링크. 이동할 주소는 아래 a 태그의 href에서 바꿉니다. -->
+        <div class="account">
+          <a class="btn" href="/login/">로그인</a>
+        </div>
+      </div>
+    </header>
+    <!-- 헤더 끝 -->
+    <!-- 메인 시작. 메인페이지에만 표시하는 소개 배너와 기능 설명을 담습니다. -->
+    <main class="wrap landing">
+      <!-- 소개 배너. h1은 대표 제목, p는 설명, 가입 링크의 href는 이동 주소입니다. -->
+      <section class="hero">
+        <div class="herotext">
+          <div class="kicker">
+            아이의 하루를 함께 안아요
+          </div>
+          <h1>처음 만나는 육아,<br>하루안아와 함께</h1>
+          <p>수면·수유·배변 기록부터 다음 생활 패턴 예측까지.<br>우리 아이의 소중한 하루를 함께 준비해 보세요.</p>
+          <a class="btn" href="/signup/">하루안아 시작하기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        </div>
+        <!-- 배너 사진 자리는 CSS의 .hero-image와 연결됩니다. -->
+        <div class="hero-image" aria-hidden="true"></div>
+      </section>
+      <div class="section-title">
+        <h2>아이의 다음 순간을 준비하세요</h2>
+        <span class="muted">AI 기반 육아 생활 패턴 예측</span>
+      </div>
+      <!-- 예측 기능 카드. feature가 붙은 div 하나에 아이콘, 제목, 설명이 들어갑니다. -->
+      <section class="features">
+        <!-- 수면 카드. sleep을 붙이면 CSS에서 정한 수면 카드 색을 사용합니다. -->
+        <div class="feature sleep">
+          <div class="bubble sleep">
+            <svg class="activity-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"/></svg>
+          </div>
+          <div>
+            <b>수면 예측</b>
+            <p>다음 수면 예상 시간 확인</p>
+          </div>
+        </div>
+        <!-- 수유 카드. 제목과 설명은 이 묶음 안에서 바꿉니다. -->
+        <div class="feature feed">
+          <div class="bubble feed">
+            <svg class="activity-icon" aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"/><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"/><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"/></g></svg>
+          </div>
+          <div>
+            <b>수유 예측</b>
+            <p>다음 수유 예상 시간 확인</p>
+          </div>
+        </div>
+        <!-- 배변 카드. 아이콘 모양은 아래 SVG에 정의되어 있습니다. -->
+        <div class="feature diaper">
+          <div class="bubble diaper">
+            <svg class="activity-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"/></svg>
+          </div>
+          <div>
+            <b>배변 예측</b>
+            <p>다음 배변 예상 시간 확인</p>
+          </div>
+        </div>
+      </section>
+      <div class="section-title">
+        <h2>하루안아 이용 방법</h2>
+      </div>
+      <!-- 이용 순서. 아이 프로필 등록부터 AI 예측 확인까지 세 단계를 보여 줍니다. -->
+      <section class="steps">
+        <div class="step">
+          <div class="bubble baby">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c0-2.4 4.7-2.9 4.7-.3 0 1.4-1.9 2.1-3.8 2.1M5.1 10.1a7 7 0 0 1 13.8 0 2.1 2.1 0 1 1 .1 4.2 7 7 0 0 1-14 0 2.1 2.1 0 1 1 .1-4.2Z"/><path d="M9 12h.01m5.99 0h.01M10 16q2 1.7 4 0"/></svg>
+          </div>
+          <div>
+            <b>아이 프로필 등록</b>
+            <p>우리 아이의 기본 정보 등록</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="bubble edit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>
+          </div>
+          <div>
+            <b>일상 기록</b>
+            <p>수면·수유·배변 생활 기록</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="bubble clock">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </div>
+          <div>
+            <b>AI 예측 확인</b>
+            <p>다음 생활 패턴을 미리 확인</p>
+          </div>
+        </div>
+      </section>
+      <!-- 기능 상세. 소개 문장은 첫 번째 div, 세 가지 기능 카드는 .details-list 안에 있습니다. -->
+      <section class="details-block">
+        <div>
+          <h2>기록하고, 함께 확인하는<br>우리 아이의 하루</h2>
+          <p>생활 기록과 성장 정보를 한곳에서 확인하고, 다가오는 검진 일정을 놓치지 않도록 관리할 수 있어요.</p>
+        </div>
+        <div class="details-list">
+          <div class="feature">
+            <div class="bubble edit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>
+            </div>
+            <div>
+              <b>육아 생활 기록</b>
+              <p>수면 시간, 수유량, 기저귀 교체 기록</p>
+            </div>
+          </div>
+          <div class="feature">
+            <div class="bubble baby">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c0-2.4 4.7-2.9 4.7-.3 0 1.4-1.9 2.1-3.8 2.1M5.1 10.1a7 7 0 0 1 13.8 0 2.1 2.1 0 1 1 .1 4.2 7 7 0 0 1-14 0 2.1 2.1 0 1 1 .1-4.2Z"/><path d="M9 12h.01m5.99 0h.01M10 16q2 1.7 4 0"/></svg>
+            </div>
+            <div>
+              <b>아이 프로필 및 성장 관리</b>
+              <p>최근 키와 몸무게, 성장 기록 확인</p>
+            </div>
+          </div>
+          <div class="feature">
+            <div class="bubble calendar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/></svg>
+            </div>
+            <div>
+              <b>예방접종·정기검진 일정</b>
+              <p>다가오는 일정과 날짜 확인</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 하단 회원가입 안내. 배너의 시작하기 링크와 같은 /signup/으로 이동합니다. -->
+      <section class="ending">
+        <h2>우리 아이의 소중한 하루를 기록해 보세요.</h2>
+        <p>아이 등록 후 육아 예측과 생활 기록을 확인할 수 있어요.</p>
+        <a class="btn" href="/signup/">회원가입하고 시작하기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      </section>
+      <!-- 푸터 시작. 공통 footer.html로 나눌 때 이 영역을 통째로 옮기고, <main>을 먼저 닫으면 됩니다. -->
+      <footer class="footer">
+        <span>© 하루안아</span>
+        <div>
+          <span>이용약관</span>
+          <span>개인정보처리방침</span>
+          <span>문의하기</span>
+        </div>
+      </footer>
+      <!-- 푸터 끝 -->
+    </main>
+    <!-- 메인 끝 -->
+  </body>
+</html>
