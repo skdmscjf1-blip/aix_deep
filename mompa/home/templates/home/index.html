@@ -112,7 +112,12 @@
         </div>
         <b>수유</b>
     </a>
-    <a class="shortcut" href="#" data-placeholder="{% if has_child %}아직 연결되지 않은 기능입니다.{% else %}아이 등록 후 이용할 수 있어요.{% endif %}">
+    <a class="shortcut" href="#" 
+    {% if has_child %}
+        data-diaper-open
+    {% else %}
+        data-placeholder="아이 등록 후 이용할 수 있어요."
+    {% endif %}>
         <div class="bubble diaper">
             <svg class="activity-icon" aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path>
@@ -174,6 +179,7 @@
 {% if has_child %}
     {% include 'sleep_data.html' %}
     {% include "feeding_data.html" %}
+    {% include "diaper_data.html" %}
 {% endif %}
 {% block home_preview %}{% endblock %}
 {% endblock content %}
