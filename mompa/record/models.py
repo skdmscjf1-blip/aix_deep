@@ -1,4 +1,7 @@
 from django.db import models
+from testprofile.models import TestChild
+
+
 
 # Create your models here.
 
@@ -8,6 +11,7 @@ class SleepRecord(models.Model):
     sleep_id = models.BigAutoField(primary_key=True)
 
     #아이 번호(FK)
+    child = models.ForeignKey(TestChild,on_delete=models.PROTECT)
     #아이프로필 모델을 만든 후 추가예정
 
     #수면 시작시간
@@ -40,6 +44,8 @@ class FeedingRecord(models.Model):
     feed_id = models.BigAutoField(primary_key=True)
 
     #아이 번호 (FK)
+    child = models.ForeignKey(TestChild,on_delete=models.PROTECT)
+
     #아이프로필 모델을 만든 후 추가 예정
 
     # 수유 시작시간
@@ -112,6 +118,8 @@ class DiaperRecord(models.Model):
     diaper_id = models.BigAutoField(primary_key=True)
 
     #아이 번호 (FK)
+    child = models.ForeignKey(TestChild,on_delete=models.PROTECT)
+    
     
     #대소변 기록시간
     record_at = models.DateTimeField()

@@ -121,3 +121,49 @@ class FeedingRecord(models.Model):
 
     # 기록 수정시간
     updated_at = models.DateTimeField(auto_now=True)
+
+
+#--------------------------------------------------------------------------------- ----------------------------------
+#--------------------------------------------------------------------------------- ----------------------------------
+# 기저귀 기록 테이블
+class DiaperRecord(models.Model):
+
+    # 기저귀 기록 번호 (PK)
+    diaper_id = models.BigAutoField(primary_key=True)
+
+    # 아이 번호 (FK)
+    # 아이프로필 모델을 만든 후 추가 예정
+
+    # 기저귀 기록시간
+    record_at = models.DateTimeField()
+
+    # 배변 유형
+    diaper_type = models.CharField(
+        max_length=10,
+        choices=[
+            ('urine', '소변'),
+            ('stool', '대변'),
+            ('both', '소변+대변'),
+        ]
+    )
+
+    # 대변 색상
+    stool_color = models.CharField(
+        max_length=10,
+        choices=[
+            ('yellow', '노란색'),
+            ('brown', '갈색'),
+            ('green', '초록색'),
+            ('black', '검은색'),
+            ('red', '붉은색'),
+            ('white', '흰색'),
+        ],
+        null=True,
+        blank=True
+    )
+
+    # 기록 생성시간
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # 기록 수정시간
+    updated_at = models.DateTimeField(auto_now=True)
