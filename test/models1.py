@@ -42,16 +42,19 @@ class SleepRecord(models.Model):
 class FeedingRecord(models.Model):
 
     # 수유 기록 번호 (PK)
-    id = models.BigAutoField(primary_key=True)
+    feed_id = models.BigAutoField(primary_key=True)
 
     # 아이 번호 (FK)
-    # 아이프로필 모델을 만든 후 추가 예정
+    # 팀원의 아이 프로필 모델이 완성되면 추가 예정
 
     # 수유 시작시간
     start_at = models.DateTimeField()
 
     # 수유 종료시간
-    end_at = models.DateTimeField(null=True, blank=True)
+    end_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
 
     # 수유 방법
     method = models.CharField(
@@ -59,14 +62,29 @@ class FeedingRecord(models.Model):
         choices=[
             ('breast', '모유'),
             ('formula', '분유'),
-            ('mixed', '혼합')
+        ],
+        null=True,
+        blank=True
+    )
+
+    # 분유 단백질 원료
+    protein_base = models.CharField(
+        max_length=20,
+        choices=[
+            ('cow', '우유 기반'),
+            ('goat', '산양유 기반'),
+            ('soy', '대두 기반'),
+            ('rice', '쌀 기반'),
+            ('amino', '아미노산 기반'),
+            ('other', '기타'),
+            ('unknown', '잘 모르겠어요'),
         ],
         null=True,
         blank=True
     )
 
     # 수유량 (mL)
-    amount_ml = models.PositiveIntegerField(
+    amount_ml = models.PositiveBigIntegerField(
         null=True,
         blank=True
     )
@@ -76,7 +94,7 @@ class FeedingRecord(models.Model):
         max_length=10,
         choices=[
             ('manual', '직접 입력'),
-            ('timer', '실시간 기록')
+            ('timer', '실시간 기록'),
         ],
         default='manual'
     )
@@ -87,13 +105,16 @@ class FeedingRecord(models.Model):
         choices=[
             ('running', '수유 중'),
             ('pending', '상세정보 입력 대기'),
-            ('completed', '기록 완료')
+            ('completed', '기록 완료'),
         ],
         default='completed'
     )
 
     # 메모
-    memo = models.TextField(blank=True, default='')
+    memo = models.TextField(
+        blank=True,
+        default=''
+    )
 
     # 기록 생성시간
     created_at = models.DateTimeField(auto_now_add=True)

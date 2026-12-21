@@ -29,12 +29,16 @@ class SleepRecord(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     #기록 수정시간
     updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.sleep_id},{self.start_at},{self.end_at},{self.source},'
 # ----------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------
 
 class FeedingRecord(models.Model):
     # 수유기록번호(PK)
     feed_id = models.BigAutoField(primary_key=True)
+
     #아이 번호 (FK)
     #아이프로필 모델을 만든 후 추가 예정
 
@@ -49,12 +53,25 @@ class FeedingRecord(models.Model):
         choices=[
             ('breast','모유'),
             ('formula','분유'),
-            ('mixed','혼합'),
         ],
         null=True,
         blank=True
     )
-
+    # 분유 단백질 원료
+    protein_base = models.CharField(
+        max_length=20,
+        choices=[
+            ('cow','우유 기반'),
+            ('goat','산양유 기반'),
+            ('soy','대두 기반'),
+            ('rice','쌀 기반'),
+            ('amino','아미노산 기반'),
+            ('other','기타'),
+            ('unknown','잘 모르겠어요.'),
+        ],
+        null=True,
+        blank=True
+    )
     # 수유량 (ml)
     amount_ml = models.PositiveBigIntegerField(null=True,blank=True)
 
@@ -83,3 +100,51 @@ class FeedingRecord(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     #기록 수정시간
     updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.feed_id},{self.method},{self.protein_base},{self.amount_ml},'
+#--------------------------------------------------------------------------------- ----------------------------------
+#--------------------------------------------------------------------------------- ----------------------------------
+
+#대소변 기록 테이블
+class DiaperRecord(models.Model):
+    # 기저귀 기록번호 (PK)
+    diaper_id = models.BigAutoField(primary_key=True)
+
+    #아이 번호 (FK)
+    
+    #대소변 기록시간
+    record_at = models.DateTimeField()
+
+    #배변 유형
+    diaper_type = models.CharField(
+        max_length=10,
+        choices=[
+            ('urine','소변'),
+            ('stool','대변'),
+            ('both','소변+대변'),
+        ]
+    )
+
+    # 대변색상
+    stool_color = models.CharField(
+        max_length=10,
+        choices=[
+            ('yellow','노란색'),
+            ('brown','갈색'),
+            ('green','초록색'),
+            ('black','검은색'),
+            ('red','붉은색'),
+            ('white','흰색'),
+        ],
+        null=True,
+        blank=True
+    )
+    # 기록 생성시간
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # 기록 수정시간
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.diaper_id},{self.record_at},{self.diaper_type},{self.stool_color},'
