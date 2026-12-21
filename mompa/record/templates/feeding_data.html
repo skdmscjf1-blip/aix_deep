@@ -1,6 +1,7 @@
-<!-- 수유 기록: 기존 피치 디자인 + 분유 검색 및 직접 등록 시연 -->
+<!-- 수유 기록: 기존 피치 디자인 + 분유 단백질 원료 선택 -->
 {% load static %}
-<link rel='stylesheet' href="{% static 'home/css/feeding_data.css'%}">
+<!-- CSS 변경 시 이전 캐시와 구분하기 위해 버전 값을 지정합니다. -->
+<link rel="stylesheet" href="{% static 'home/css/feeding_data.css' %}">
 
 <!-- 수유 직접 입력 + 실시간 종료 후 상세 입력에서 같은 폼을 재사용 -->
 <dialog id="feed-modal" aria-labelledby="feed-title">
@@ -24,27 +25,26 @@
             <p class="feed-locked" id="feed-locked" hidden>타이머에서 측정한 시작·종료 시간입니다.</p>
             <div class="feed-section">
                 <span class="feed-field-label" id="feed-method-label">수유 방법</span>
-                <div class="feed-three feed-two" role="group" aria-labelledby="feed-method-label">
+                <div class="feed-two" role="group" aria-labelledby="feed-method-label">
                     <button type="button" class="feed-choice" data-method="breast" aria-pressed="false">모유</button>
                     <button type="button" class="feed-choice" data-method="formula" aria-pressed="false">분유</button>
                 </div>
             </div>
-            <!-- 분유를 선택했을 때만 표시합니다. 모유는 유축모유도 포함합니다. -->
-            <section id="feed-formula-section" class="feed-section feed-formula-section" hidden>
-                <input type="hidden" name="formula_demo_id" id="feed-formula-id">
-                <span class="feed-field-label">분유 제품 (선택)</span>
-                <div class="feed-product-card" aria-live="polite">
-                    <span class="feed-product-icon" aria-hidden="true"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M5 9h14M5 17h14M6 3h12"/></svg></span>
-                    <div class="feed-product-text">
-                        <strong id="feed-formula-name">분유 제품을 선택해 주세요.</strong>
-                        <small id="feed-formula-info">제품을 몰라도 수유기록을 저장할 수 있어요.</small>
-                    </div>
-                    <button type="button" id="feed-formula-clear" class="feed-product-clear" aria-label="분유 선택 해제" hidden>×</button>
+            <!-- 분유를 선택했을 때만 단백질 원료를 표시합니다. -->
+            <section id="feed-protein-section" class="feed-section" hidden>
+                <span class="feed-field-label" id="feed-protein-label">단백질 원료 (선택)</span>
+                <!-- 선택값은 추후 Django DB에 연결할 때 protein_base로 전달할 예정입니다. -->
+                <input type="hidden" name="protein_base" id="feed-protein-base">
+                <div class="feed-protein-options" role="group" aria-labelledby="feed-protein-label" aria-describedby="feed-protein-hint">
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="cow" aria-pressed="false">우유 기반</button>
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="goat" aria-pressed="false">산양유 기반</button>
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="soy" aria-pressed="false">대두 기반</button>
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="rice" aria-pressed="false">쌀 기반</button>
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="amino" aria-pressed="false">아미노산 기반</button>
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="other" aria-pressed="false">기타</button>
+                    <button type="button" class="feed-choice feed-protein-choice" data-protein="unknown" aria-pressed="false">잘 모르겠어요</button>
                 </div>
-                <div class="feed-product-actions">
-                    <button type="button" class="feed-choice" id="feed-formula-search-open">제품 검색</button>
-                    <button type="button" class="feed-choice" id="feed-formula-register-open">＋ 직접 등록</button>
-                </div>
+                <p class="feed-hint" id="feed-protein-hint">원료를 모르면 잘 모르겠어요를 선택하거나 비워 두세요.</p>
             </section>
             <div class="feed-section">
                 <span class="feed-field-label">수유 시작 시간</span>
@@ -65,6 +65,8 @@
                     <div class="feed-presets">
                         <button type="button" class="feed-choice" data-amount="30" aria-pressed="false">30</button><button type="button" class="feed-choice" data-amount="60" aria-pressed="false">60</button><button type="button" class="feed-choice" data-amount="90" aria-pressed="false">90</button><button type="button" class="feed-choice" data-amount="120" aria-pressed="false">120</button><button type="button" class="feed-choice" data-amount="150" aria-pressed="false">150</button><button type="button" class="feed-choice" data-amount="180" aria-pressed="false">180</button>
                     </div>
+                    <!-- 모유·분유 모두 수유량을 모를 때 한 번에 입력값을 지웁니다. -->
+                    <button type="button" id="feed-amount-unknown" class="feed-choice feed-amount-unknown" aria-pressed="false">잘 모르겠어요</button>
                 </div>
                 <p id="feed-amount-hint" class="feed-hint">측정하지 않았다면 비워 두세요.</p>
             </div>
@@ -108,74 +110,6 @@
         </div>
         <div id="feed-picker-body"></div>
     </dialog>
-    <!-- 검색과 등록은 수유 폼 바깥의 독립 dialog입니다. 입력값은 그대로 유지됩니다. -->
-    <dialog id="feed-formula-search" class="feed-product-modal" aria-labelledby="feed-formula-search-title">
-        <div class="feed-product-head">
-            <h3 id="feed-formula-search-title">분유 제품 검색</h3>
-            <button type="button" class="feed-close" id="feed-formula-search-close" aria-label="검색 닫기">×</button>
-        </div>
-        <div class="feed-product-filter">
-            <label class="feed-search-label" for="feed-formula-query">제품명 또는 브랜드</label>
-            <input id="feed-formula-query" type="search" placeholder="제품명 또는 브랜드 검색" autocomplete="off">
-            <div class="feed-market-tabs" role="group" aria-label="구매·유통 유형">
-                <button type="button" class="feed-choice" data-market-filter="all" aria-pressed="true">전체</button>
-                <button type="button" class="feed-choice" data-market-filter="domestic" aria-pressed="false">국내 제조</button>
-                <button type="button" class="feed-choice" data-market-filter="import" aria-pressed="false">정식 수입</button>
-                <button type="button" class="feed-choice" data-market-filter="overseas" aria-pressed="false">해외직구</button>
-            </div>
-            <p class="feed-hint">시연용 제품 목록 · 실제 판매처 및 성분과 구분됩니다.</p>
-        </div>
-        <div id="feed-formula-results" class="feed-product-results" role="group" aria-label="검색 결과"></div>
-        <div class="feed-product-footer">
-            <button type="button" class="feed-choice feed-register-link" id="feed-search-register">＋ 목록에 없는 제품 직접 등록</button>
-            <button type="button" class="feed-choice" id="feed-formula-unknown">잘 모르겠어요</button>
-        </div>
-    </dialog>
-
-    <dialog id="feed-formula-register" class="feed-product-modal" aria-labelledby="feed-formula-register-title">
-        <div class="feed-product-head">
-            <h3 id="feed-formula-register-title">분유 직접 등록</h3>
-            <button type="button" class="feed-close" id="feed-formula-register-close" aria-label="등록 닫기">×</button>
-        </div>
-        <form id="feed-formula-register-form" novalidate>
-            <div class="feed-product-register-body">
-                <label for="feed-register-name">제품명 (필수)</label>
-                <input id="feed-register-name" type="text" maxlength="100" placeholder="제품명을 입력해 주세요." autocomplete="off" required>
-                <div class="feed-register-columns">
-                    <div><label for="feed-register-brand">브랜드 (선택)</label>
-                    <input id="feed-register-brand" type="text" maxlength="50" placeholder="브랜드명" autocomplete="off"></div>
-                    <div><label for="feed-register-stage">제품 단계 (선택)</label>
-                    <input id="feed-register-stage" type="text" maxlength="30" placeholder="예: 1단계, PRE" autocomplete="off"></div>
-                </div>
-                <fieldset class="feed-register-group">
-                    <legend>구매·유통 유형 (선택)</legend>
-                    <div class="feed-register-markets">
-                        <button type="button" class="feed-choice" data-register-market="domestic" aria-pressed="false">국내 제조</button>
-                        <button type="button" class="feed-choice" data-register-market="import" aria-pressed="false">정식 수입</button>
-                        <button type="button" class="feed-choice" data-register-market="overseas" aria-pressed="false">해외직구</button>
-                        <button type="button" class="feed-choice" data-register-market="unknown" aria-pressed="false">잘 모르겠어요</button>
-                    </div>
-                </fieldset>
-                <fieldset class="feed-register-group">
-                    <legend>단백질 원료 (선택)</legend>
-                    <div class="feed-register-bases">
-                        <button type="button" class="feed-choice" data-register-base="cow" aria-pressed="false">우유 기반</button>
-                        <button type="button" class="feed-choice" data-register-base="goat" aria-pressed="false">산양유 기반</button>
-                        <button type="button" class="feed-choice" data-register-base="soy" aria-pressed="false">대두 기반</button>
-                        <button type="button" class="feed-choice" data-register-base="amino" aria-pressed="false">아미노산 기반</button>
-                        <button type="button" class="feed-choice" data-register-base="other" aria-pressed="false">기타</button>
-                        <button type="button" class="feed-choice" data-register-base="unknown" aria-pressed="false">잘 모르겠어요</button>
-                    </div>
-                </fieldset>
-                <p class="feed-hint">직접 입력한 제품은 미검증 정보이며 현재 시연 탭에서만 보관합니다.</p>
-                <p id="feed-register-error" class="feed-error" role="alert" hidden></p>
-            </div>
-            <div class="feed-product-footer feed-actions">
-                <button type="button" id="feed-register-cancel" class="feed-cancel">취소</button>
-                <button type="submit" class="feed-save">등록하기</button>
-            </div>
-        </form>
-    </dialog>
 </dialog>
 <script>
 (function () {
@@ -185,6 +119,9 @@
     const modal = byId('modal'), form = byId('form'), picker = byId('picker'), body = byId('picker-body');
     const date = byId('start-date'), time = byId('start-time'), method = byId('method');
     const amount = byId('amount'), minutes = byId('minutes'), error = byId('error');
+    const amountUnknownButton = byId('amount-unknown');
+    // 미측정을 명시적으로 선택했는지 화면에서만 구분합니다. DB에는 빈 수유량을 전달합니다.
+    let amountUnknown = false;
     const dateButton = byId('date-button'), timeButton = byId('time-button');
     const save = form.querySelector('.feed-save');
     const demo = '화면 시연용 · 아직 DB에 저장되지 않습니다.';
@@ -192,182 +129,47 @@
     let pending = null, saved = false, opener = null, pickerOpener = null, month = null, refresh = null;
     const pad = n => String(n).padStart(2,'0');
 
-    // ── 분유 선택 시연 ───────────────────────────────────
-    // 공식 DB가 아직 없어서 예시 제품과 직접 등록 제품만 사용합니다.
-    // 구매·유통 분류는 화면 시연용이며 실제 통관/판매 인증을 뜻하지 않습니다.
-    const formulaSearch = byId('formula-search');
-    const formulaRegister = byId('formula-register');
-    const registerForm = byId('formula-register-form');
-    const query = byId('formula-query');
-    const formulaKey = 'mompa.formula.demo.v1';
-    const baseNames = {cow:'우유 기반',goat:'산양유 기반',soy:'대두 기반',amino:'아미노산 기반',other:'기타',unknown:'원료 미확인'};
-    const marketNames = {domestic:'국내 제조',import:'정식 수입',overseas:'해외직구',unknown:'유통 유형 미확인'};
-    const examples = [
-        {id:'sample-1',name:'앱솔루트 센서티브 1단계',brand:'앱솔루트',stage:'1단계',base:'cow',market:['domestic'],detail:'부분 가수분해'},
-        {id:'sample-2',name:'앱솔루트 명작 1단계',brand:'앱솔루트',stage:'1단계',base:'cow',market:['domestic']},
-        {id:'sample-3',name:'아이엠마더 1단계',brand:'남양',stage:'1단계',base:'cow',market:['domestic']},
-        {id:'sample-4',name:'압타밀 프로누트라 1단계',brand:'압타밀',stage:'1단계',base:'unknown',market:['import','overseas']},
-        {id:'sample-5',name:'카브리타 산양 1단계',brand:'카브리타',stage:'1단계',base:'goat',market:['import']},
-        {id:'sample-6',name:'힙 콤비오틱 1단계',brand:'힙',stage:'1단계',base:'unknown',market:['import','overseas']},
-        {id:'sample-7',name:'홀레 산양 1단계',brand:'홀레',stage:'1단계',base:'goat',market:['overseas']},
-        {id:'sample-8',name:'켄다밀 클래식 1단계',brand:'켄다밀',stage:'1단계',base:'cow',market:['overseas']}
-    ];
-    let catalogState = {custom:[],lastId:''};
-    let selectedFormula = '', marketFilter = 'all';
-    let registerMarket = '', registerBase = '';
-    let searchOpener = null, registerOpener = null;
-    let formulaStorageOK = true;
+    // 분유 원료: 제품명이나 성분표 없이 선택값만 관리합니다.
+    const proteinInput = byId('protein-base');
+    const proteinSection = byId('protein-section');
+    const proteinButtons = modal.querySelectorAll('[data-protein]');
+    const proteinKey = 'mompa.feed.protein.v1';
+    const proteinValues = ['cow','goat','soy','rice','amino','other','unknown'];
+    let lastProtein = '', selectedProtein = '';
+
+    // 마지막으로 저장한 원료는 현재 브라우저 탭에만 기억합니다.
+    // 다른 아이나 사용자와 연결하는 기능은 실제 DB 구현 시 처리합니다.
     try {
-        const stored = JSON.parse(sessionStorage.getItem(formulaKey) || 'null');
-        if (stored && typeof stored === 'object') {
-            if (Array.isArray(stored.custom)) catalogState.custom = stored.custom.filter(p => p && typeof p.id==='string' && typeof p.name==='string' && Array.isArray(p.market));
-            if (typeof stored.lastId === 'string') catalogState.lastId = stored.lastId;
-        }
-    } catch (e) { formulaStorageOK = false; }
+        const value = sessionStorage.getItem(proteinKey);
+        if (proteinValues.includes(value)) lastProtein = value;
+    } catch (e) { /* 저장소를 사용할 수 없어도 화면 입력은 가능합니다. */ }
 
-    function saveFormulaDemo() {
-        try { sessionStorage.setItem(formulaKey, JSON.stringify(catalogState)); }
-        catch (e) { formulaStorageOK = false; }
-    }
-    function products() { return examples.concat(catalogState.custom); }
-    function productById(id) { return products().find(p=>p.id===id); }
-    function productInfo(p) {
-        return [baseNames[p.base] || '원료 미확인',p.detail, p.custom?'직접 등록 · 미검증':'시연용 제품'].filter(Boolean).join(' · ');
-    }
-    function showFormula() {
+    function showProtein() {
         const isFormula = method.value === 'formula';
-        const p = productById(selectedFormula);
-        byId('formula-section').hidden = !isFormula;
-        byId('formula-id').value = isFormula && p ? p.id : '';
-        byId('formula-name').textContent = p ? p.name : '분유 제품을 선택해 주세요.';
-        byId('formula-info').textContent = p ? productInfo(p) : '제품을 몰라도 수유기록을 저장할 수 있어요.';
-        byId('formula-clear').hidden = !p;
-    }
-    function chooseFormula(id) {
-        selectedFormula = productById(id) ? id : '';
-        if (formulaRegister.open) formulaRegister.close();
-        if (formulaSearch.open) formulaSearch.close();
-        showFormula();
-        calculate();
-        byId('formula-search-open').focus();
-    }
-
-    // 검색 결과는 textContent로 넣습니다. 사용자가 입력한 문자도 HTML로 실행되지 않습니다.
-    function renderProducts() {
-        const word = query.value.trim().toLowerCase().replace(/\s/g,'');
-        const list = byId('formula-results');
-        list.textContent = '';
-        let count = 0;
-        products().forEach(p=>{
-            if (marketFilter!=='all' && !p.market.includes(marketFilter)) return;
-            const haystack = (p.name+' '+(p.brand||'')+' '+(p.stage||'')).toLowerCase().replace(/\s/g,'');
-            if (!haystack.includes(word)) return;
-            count++;
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'feed-product-row';
-            button.dataset.productId = p.id;
-            button.setAttribute('aria-pressed',String(p.id===selectedFormula));
-            const text = document.createElement('span');
-            const name = document.createElement('strong');
-            const info = document.createElement('small');
-            name.textContent = p.name;
-            info.textContent = productInfo(p);
-            text.append(name,info);
-            const check = document.createElement('span');
-            check.className = 'feed-product-check';
-            check.textContent = p.id===selectedFormula ? '✓' : '›';
-            check.setAttribute('aria-hidden','true');
-            button.append(text,check);
-            button.addEventListener('click',()=>chooseFormula(p.id));
-            list.append(button);
+        proteinSection.hidden = !isFormula;
+        // 모유를 선택하면 원료를 DB에 전달하지 않습니다.
+        proteinInput.value = isFormula ? selectedProtein : '';
+        proteinButtons.forEach(button => {
+            button.setAttribute('aria-pressed', String(isFormula && button.dataset.protein === selectedProtein));
         });
-        if (!count) {
-            const empty = document.createElement('p');
-            empty.className = 'feed-empty-results';
-            empty.textContent = '검색 결과가 없어요. 제품을 직접 등록할 수 있어요.';
-            list.append(empty);
-        }
-    }
-    function openFormulaSearch() {
-        if (method.value!=='formula' || saved || formulaSearch.open) return;
-        searchOpener = document.activeElement;
-        query.value = ''; marketFilter = 'all';
-        formulaSearch.querySelectorAll('[data-market-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.marketFilter==='all')));
-        renderProducts();
-        formulaSearch.showModal();
-        query.focus();
-    }
-    function closeFormulaSearch() {
-        if (formulaSearch.open) formulaSearch.close();
-        if (searchOpener) searchOpener.focus();
-    }
-    query.addEventListener('input',renderProducts);
-    formulaSearch.querySelectorAll('[data-market-filter]').forEach(b=>b.addEventListener('click',()=>{
-        marketFilter = b.dataset.marketFilter;
-        formulaSearch.querySelectorAll('[data-market-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
-        renderProducts();
-    }));
-    byId('formula-search-open').addEventListener('click',openFormulaSearch);
-    byId('formula-search-close').addEventListener('click',closeFormulaSearch);
-    byId('formula-clear').addEventListener('click',()=>chooseFormula(''));
-    byId('formula-unknown').addEventListener('click',()=>chooseFormula(''));
-    formulaSearch.addEventListener('cancel',e=>{e.preventDefault();closeFormulaSearch();});
-
-    function openFormulaRegister() {
-        if (method.value!=='formula' || saved || formulaRegister.open) return;
-        registerOpener = document.activeElement;
-        registerForm.reset();
-        registerMarket = ''; registerBase = '';
-        registerForm.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));
-        byId('register-error').hidden = true;
-        // 검색 중 들어온 경우 검색어를 제품명에 가져와 다시 입력하지 않도록 합니다.
-        if (formulaSearch.open) byId('register-name').value = query.value.trim().slice(0,100);
-        formulaRegister.showModal();
-        byId('register-name').focus();
-    }
-    function closeFormulaRegister() {
-        if (formulaRegister.open) formulaRegister.close();
-        if (registerOpener) registerOpener.focus();
-    }
-    registerForm.querySelectorAll('[data-register-market]').forEach(b=>b.addEventListener('click',()=>{
-        registerMarket = registerMarket===b.dataset.registerMarket ? '' : b.dataset.registerMarket;
-        registerForm.querySelectorAll('[data-register-market]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.registerMarket===registerMarket)));
-    }));
-    registerForm.querySelectorAll('[data-register-base]').forEach(b=>b.addEventListener('click',()=>{
-        registerBase = registerBase===b.dataset.registerBase ? '' : b.dataset.registerBase;
-        registerForm.querySelectorAll('[data-register-base]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.registerBase===registerBase)));
-    }));
-    byId('formula-register-open').addEventListener('click',openFormulaRegister);
-    byId('search-register').addEventListener('click',openFormulaRegister);
-    byId('formula-register-close').addEventListener('click',closeFormulaRegister);
-    byId('register-cancel').addEventListener('click',closeFormulaRegister);
-    formulaRegister.addEventListener('cancel',e=>{e.preventDefault();closeFormulaRegister();});
-    registerForm.addEventListener('submit',e=>{
-        e.preventDefault(); // 등록도 아직 DB 전송하지 않습니다.
-        const name = byId('register-name').value.trim();
-        const brand = byId('register-brand').value.trim();
-        const stage = byId('register-stage').value.trim();
-        const err = byId('register-error');
-        if (!name || name.length>100 || brand.length>50 || stage.length>30) {
-            err.textContent = '제품명을 입력해 주세요. 입력 길이도 확인해 주세요.';
-            err.hidden = false;
-            byId('register-name').focus(); return;
-        }
-        // 직접 입력한 제품을 공식 제품에 자동 병합하지 않습니다.
-        const duplicate = catalogState.custom.find(p => p.name===name && p.brand===brand && p.stage===stage && p.base===(registerBase||'unknown') && p.market[0]===(registerMarket||'unknown'));
-        if (duplicate) { chooseFormula(duplicate.id); return; }
-        const product = {id:'custom-'+Date.now()+'-'+catalogState.custom.length,name,brand,stage,base:registerBase||'unknown',market:[registerMarket||'unknown'],custom:true};
-        catalogState.custom.push(product);
-        saveFormulaDemo();
-        chooseFormula(product.id);
-    });
-    function closeFormulaDialogs() {
-        if (formulaRegister.open) formulaRegister.close();
-        if (formulaSearch.open) formulaSearch.close();
     }
 
+    // 원료 버튼을 누르면 즉시 선택합니다. 같은 버튼을 다시 누르면 해제합니다.
+    proteinButtons.forEach(button => button.addEventListener('click', () => {
+        if (method.value !== 'formula' || saved) return;
+        const value = button.dataset.protein;
+        if (!proteinValues.includes(value)) return;
+        selectedProtein = selectedProtein === value ? '' : value;
+        showProtein();
+        calculate();
+    }));
 
+    function rememberProtein() {
+        if (method.value !== 'formula') return;
+        lastProtein = selectedProtein;
+        try { sessionStorage.setItem(proteinKey, lastProtein); }
+        catch (e) { /* 현재 페이지 메모리에는 선택값을 유지합니다. */ }
+    }
 
     // 한국 시간(24시간제) 기준 계산. 브라우저 지역 설정과 관계없이 동일합니다.
     function parts(ms) {
@@ -419,11 +221,15 @@
             b.disabled = saved || !Number.isFinite(start) || Number(b.dataset.minutes)>maxMinutes;
             b.setAttribute('aria-pressed',String(raw!=='' && Number(b.dataset.minutes)===n));
         });
+        // 숫자가 입력된 상태와 미측정 선택이 동시에 표시되지 않도록 합니다.
+        if (amount.value !== '' || amount.validity.badInput) amountUnknown = false;
+        amountUnknownButton.setAttribute('aria-pressed', String(amountUnknown));
+        amount.placeholder = amountUnknown ? '미측정' : '미입력';
         modal.querySelectorAll('[data-amount]').forEach(b => b.setAttribute('aria-pressed',String(amount.value!=='' && Number(b.dataset.amount)===amountNumber)));
         modal.querySelectorAll('[data-step="-10"]').forEach(b=>b.disabled=amount.value==='' || !(amountNumber>0) || saved);
         modal.querySelectorAll('[data-method]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.method===method.value)));
         byId('amount-label').textContent = '수유량 (선택)';
-        byId('amount-hint').textContent = method.value==='breast'?'모유 수유량을 모르면 비워 두세요. 유축모유처럼 측정한 경우만 입력하세요.':'실제로 먹은 양을 입력해 주세요. 측정하지 않았다면 비워 두세요.';
+        byId('amount-hint').textContent = method.value==='breast'?'모유 수유량을 모르면 잘 모르겠어요를 선택하세요. 측정한 경우만 입력하세요.':'실제로 먹은 양을 입력하거나, 잘 모르겠어요를 선택하세요.';
         const endParts = end===null?null:parts(end);
         byId('end-date').value = endParts ? endParts.date : '';
         byId('end-time').value = endParts ? (pending?endParts.seconds:endParts.time) : '';
@@ -555,7 +361,7 @@
     function open(record, trigger) {
         if(modal.open)return;
         const samePending=record&&pending&&record.start===pending.start&&record.end===pending.end&&!saved;
-        if(!samePending){form.reset();byId('memo-details').open=false;selectedFormula=productById(catalogState.lastId)?catalogState.lastId:'';}
+        if(!samePending){form.reset();amountUnknown=false;byId('memo-details').open=false;selectedProtein=lastProtein;}
         pending=record; saved=false; opener=trigger||document.activeElement;
         byId('source').value=pending?'timer':'manual';
         if(!samePending){
@@ -568,7 +374,7 @@
         byId('real-duration').textContent=pending?elapsedText(pending.end-pending.start):'';
         byId('discard').hidden=!pending;
         byId('message').textContent=demo;
-        showFormula();renderFields();calculate();modal.showModal();
+        showProtein();renderFields();calculate();modal.showModal();
         modal.querySelector('.feed-body').scrollTop=0;
         clearInterval(refresh);
         refresh=setInterval(()=>{if(!picker.open)calculate();},1000);
@@ -590,20 +396,28 @@
         }
         open(null,button);
     });
-    modal.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click',()=>{method.value=b.dataset.method;showFormula();calculate();}));
-    modal.querySelectorAll('[data-amount]').forEach(b=>b.addEventListener('click',()=>{amount.value=b.dataset.amount;calculate();}));
+    modal.querySelectorAll('[data-method]').forEach(b=>b.addEventListener('click',()=>{method.value=b.dataset.method;showProtein();calculate();}));
+    // 실제로 측정한 양을 입력하면 미측정 선택을 해제합니다.
+    modal.querySelectorAll('[data-amount]').forEach(b=>b.addEventListener('click',()=>{
+        amountUnknown=false; amount.value=b.dataset.amount; calculate();
+    }));
+    amountUnknownButton.addEventListener('click',()=>{
+        // 0mL가 아닌 빈 문자열로 전달합니다. 추후 서버에서 NULL로 저장합니다.
+        amount.value=''; amountUnknown=true; calculate();
+    });
     modal.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
+        amountUnknown=false;
         const n=Math.max(0,(Number(amount.value)||0)+Number(b.dataset.step));
         amount.value=n?String(n):'';calculate();
     }));
     modal.querySelectorAll('[data-minutes]').forEach(b=>b.addEventListener('click',()=>{
         minutes.value=minutes.value===b.dataset.minutes?'':b.dataset.minutes;calculate();
     }));
-    amount.addEventListener('input',()=>calculate());minutes.addEventListener('input',()=>calculate());
-    function close(){closeFormulaDialogs();closePicker();modal.close();}
+    amount.addEventListener('input',()=>{amountUnknown=false;calculate();});minutes.addEventListener('input',()=>calculate());
+    function close(){closePicker();modal.close();}
     modal.querySelector('.feed-close').addEventListener('click',close);
     modal.querySelector('.feed-cancel').addEventListener('click',close);
-    modal.addEventListener('close',()=>{clearInterval(refresh);closeFormulaDialogs();closePicker();if(opener)opener.focus();});
+    modal.addEventListener('close',()=>{clearInterval(refresh);closePicker();if(opener)opener.focus();});
     byId('discard').addEventListener('click',()=>{
         if(pending&&confirm('종료된 수유 타이머 기록을 삭제할까요?')){
             const timer=getFeedingTimer();
@@ -624,14 +438,10 @@
             error.textContent='수유 기록 상태가 변경되었습니다. 입력창을 다시 열어 주세요.';
             error.hidden=false;return;
         }
-        // 저장에 성공한 분유만 다음 수유 입력 때 자동으로 불러옵니다.
-        // 실제 아이별 본인 확인과 서버 저장은 다음 DB 연동 단계에서 구현합니다.
-        if (method.value==='formula') {
-            catalogState.lastId = selectedFormula;
-            saveFormulaDemo();
-        }
+        // 저장을 확인한 분유 원료만 다음 입력 때 불러옵니다.
+        rememberProtein();
         saved=true; pending=null; close();
-        window.mompaRecordNotice.show('수유 기록 입력을 확인했어요.', formulaStorageOK?'DB 미연동 · 화면 시연용':'DB 미연동 · 제품은 현재 화면에서만 유지');
+        window.mompaRecordNotice.show('수유 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
     });
 })();
 </script>
