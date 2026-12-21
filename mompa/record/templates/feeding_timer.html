@@ -1,5 +1,6 @@
 <!-- 실시간 수유 기록 : 수면 타이머와 독립적으로 include -->
-<link rel='stylesheet' href='/static/home/css/feeding_timer.css/'>
+{% load static %}
+<link rel='stylesheet' href="{% static 'home/css/feeding_timer.css' %}">
 <section id="feed-live" data-running="false" aria-label="실시간 수유 기록">
     <div class="feed-live-state">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

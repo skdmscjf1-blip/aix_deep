@@ -4,6 +4,8 @@
 {% block content %}
 <!-- 공통 제목/날짜(greeting) 영역 없이 AI 예측 카드부터 표시 -->
 {% if has_child %}
+<!-- 행동 기록 공통 하단 안내 (한 번만 include) -->
+{% include "record_notice.html" %}
 <!--실시간 수면 기록 -->
 {% include "sleep_timer.html" %}
 {% include "feeding_timer.html" %}

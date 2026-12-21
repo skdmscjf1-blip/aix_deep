@@ -1,0 +1,110 @@
+<!-- ========================================================
+     수면·수유·기저귀 기록 공통 안내 (index.html에서 한 번 include)
+     실제 DB 연결 후에는 서버 저장 성공 응답을 받은 뒤 show() 호출.
+     현재는 시연이므로 실제 DB 저장 성공으로 표현하지 않습니다.
+========================================================= -->
+<style>
+    #record-notice {
+        box-sizing: border-box;
+        position: fixed;
+        z-index: 1000;
+        left: 50%;
+        bottom: max(20px, env(safe-area-inset-bottom, 0px));
+        width: min(460px, calc(100% - 32px));
+        transform: translate(-50%, 8px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 16px;
+        border: 1px solid #315522;
+        border-radius: 13px;
+        background: #315522;
+        color: #fff;
+        box-shadow: 0 6px 18px rgba(0,0,0,.16);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .18s ease, transform .18s ease;
+    }
+    #record-notice.is-visible {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        pointer-events: auto;
+    }
+    #record-notice[data-kind="error"] {
+        border-color: #A33C32;
+        background: #83362e;
+    }
+    #record-notice-icon {
+        display: grid;
+        place-items: center;
+        width: 33px;
+        height: 33px;
+        flex: 0 0 33px;
+        border: 1px solid rgba(255,255,255,.7);
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 20px;
+        line-height: 1;
+    }
+    #record-notice .record-notice-content { flex: 1; min-width: 0; }
+    #record-notice-title { display: block; font-size: 15px; font-weight: 700; line-height: 1.45; }
+    #record-notice-detail { display: block; font-size: 12px; color: #fff; opacity: .9; line-height: 1.5; margin-top: 2px; }
+    #record-notice-close {
+        display: grid;
+        place-items: center;
+        flex: 0 0 44px;
+        width: 44px; height: 44px;
+        padding: 0; border: 0; border-radius: 8px;
+        background: transparent; color: #fff;
+        font: inherit; font-size: 24px; cursor: pointer;
+    }
+    #record-notice-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    #record-notice:not(.is-visible) #record-notice-close { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) {
+        #record-notice { transition: none; }
+    }
+</style>
+
+<div id="record-notice" data-kind="success">
+    <span id="record-notice-icon" aria-hidden="true">✓</span>
+    <div class="record-notice-content" role="status" aria-live="polite" aria-atomic="true">
+        <strong id="record-notice-title"></strong>
+        <small id="record-notice-detail"></small>
+    </div>
+    <button id="record-notice-close" type="button" aria-label="기록 안내 닫기" tabindex="-1">×</button>
+</div>
+
+<script>
+(function () {
+    const toast = document.getElementById('record-notice');
+    const title = document.getElementById('record-notice-title');
+    const detail = document.getElementById('record-notice-detail');
+    const icon = document.getElementById('record-notice-icon');
+    const close = document.getElementById('record-notice-close');
+    let timeout = null;
+
+    function hide() {
+        clearTimeout(timeout);
+        toast.classList.remove('is-visible');
+        close.tabIndex = -1;
+        title.textContent = '';
+        detail.textContent = '';
+    }
+
+    // 새로운 안내가 오면 이전 안내의 타이머만 취소하고 최신 메시지 표시.
+    // 성공 안내는 4초 뒤 자동으로 사라지고, 오류는 사용자가 닫을 때까지 유지합니다.
+    function show(message, secondary = '', kind = 'success') {
+        clearTimeout(timeout);
+        toast.dataset.kind = kind === 'error' ? 'error' : 'success';
+        icon.textContent = kind === 'error' ? '!' : '✓';
+        title.textContent = message;
+        detail.textContent = secondary;
+        toast.classList.add('is-visible');
+        close.tabIndex = 0;
+        if (kind !== 'error') timeout = setTimeout(hide, 4000);
+    }
+
+    close.addEventListener('click', hide);
+    window.mompaRecordNotice = {show, hide};
+})();
+</script>

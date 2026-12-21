@@ -1,5 +1,6 @@
 <!-- 수면 기록과 동일한 레이아웃 / 수유 전용 피치 색상 -->
-<link rel='stylesheet' href='/static/home/css/feeding_data.css/'
+{% load static %}
+<link rel='stylesheet' href="{% static 'home/css/feeding_data.css'%}">
 
 <!-- 수유 직접 입력 + 실시간 종료 후 상세 입력에서 같은 폼을 재사용 -->
 <dialog id="feed-modal" aria-labelledby="feed-title">
@@ -353,13 +354,17 @@
         event.preventDefault(); // 실제 DB 연동 전 서버 제출 금지
         const result=calculate(true);
         if(!result.valid)return;
+        if (!window.mompaRecordNotice) {
+            error.textContent='공통 기록 안내를 연결해 주세요.';
+            error.hidden=false;return;
+        }
         const timer=getFeedingTimer();
         if(timer && !timer.completeFeed(result)){
             error.textContent='수유 기록 상태가 변경되었습니다. 입력창을 다시 열어 주세요.';
             error.hidden=false;return;
         }
         saved=true; pending=null; close();
-        alert('입력 확인 완료. 실제 DB에는 저장되지 않았습니다.');
+        window.mompaRecordNotice.show('수유 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
     });
 })();
 </script>

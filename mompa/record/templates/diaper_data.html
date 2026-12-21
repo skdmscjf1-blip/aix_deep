@@ -7,7 +7,8 @@
 ========================================================== -->
 
 <!-- 1. 기저귀 팝업 전용 CSS: 다른 화면에 영향을 주지 않도록 범위를 제한 -->
-<link rel="stylesheet" href="/static/home/css/diaper_data.css">
+{% load static %}
+<link rel="stylesheet" href="{% static 'home/css/diaper_data.css' %}">
 
 <!-- 2. 메인 팝업: 배변 유형, 기록 날짜·시간, 대변 색상 -->
 <dialog id="diaper-modal" aria-labelledby="diaper-title">
@@ -433,8 +434,13 @@
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (!validate(true)) return;
+        if (!window.mompaRecordNotice) {
+            error.textContent = '공통 기록 안내를 연결해 주세요.';
+            error.hidden = false;
+            return;
+        }
         closeModal();
-        alert('입력 확인 완료. 실제 DB에는 저장되지 않았습니다.');
+        window.mompaRecordNotice.show('기저귀 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
     });
 })();
 </script>

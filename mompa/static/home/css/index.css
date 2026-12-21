@@ -1,5 +1,5 @@
 
-    @font-face{font-family:'Pretendard';font-weight:100 900;src:url("{% static 'home/fonts/pretendard-variable.woff2' %}") format('woff2'); font-display: swap;}
+    @font-face{font-family:'Pretendard';font-weight:100 900;src:url( '../fonts/pretendard-variable.woff2') format('woff2'); font-display: swap;}
 
     :root{--deep:#315522;--green:#245c12;--paper:#f7f7f1;--line:#e0e4db;--ink:#151715;--muted:#60665e}
     *{box-sizing:border-box}

@@ -2,7 +2,8 @@
      1. CSS : 수면 기록 팝업 전용 디자인
      다른 팀원의 화면에 영향을 주지 않도록 sleep- 이름 사용
 =================================================== -->
-<link rel="stylesheet" href=/static/home/css/sleep_data.css/>
+{% load static %}
+<link rel="stylesheet" href="{% static 'home/css/sleep_data.css' %}">
 
 <!-- ==================================================
      2. HTML : 팝업 화면과 입력 폼
@@ -515,8 +516,13 @@
             buttons[invalid].focus();
             return;
         }
+        if (!window.mompaRecordNotice) {
+            message.textContent = '공통 기록 안내를 연결해 주세요.';
+            return;
+        }
         closePicker(false);
-        message.textContent = '입력값 확인 완료. DB 저장은 다음 단계에서 연결합니다.';
+        modal.close();
+        window.mompaRecordNotice.show('수면 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
     });
 })();
 </script>
