@@ -187,3 +187,76 @@
         #feed-modal .feed-presets button { font-size:13px; padding:4px 2px; }
         #feed-modal .feed-total output { font-size:18px; }
     }
+
+
+/* 분유 제품 선택: 기존 수유 피치 색상 및 공통 초록 저장 버튼 유지 */
+#feed-modal .feed-two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#feed-modal .feed-product-card {
+    display:flex; align-items:center; gap:12px; min-height:76px;
+    padding:12px; border:1px solid #E5D0BD; border-radius:12px; background:#FAEADB;
+}
+#feed-modal .feed-product-icon {
+    display:grid; place-items:center; width:38px; height:38px; flex:none;
+    border-radius:50%; color:#A26130; background:#fff;
+}
+#feed-modal .feed-product-icon svg { width:22px; height:22px; }
+#feed-modal .feed-product-text { min-width:0; flex:1; overflow-wrap:anywhere; }
+#feed-modal .feed-product-text strong { display:block; color:#794822; font-size:16px; line-height:1.4; }
+#feed-modal .feed-product-text small { display:block; color:#6D5140; font-size:12px; margin-top:4px; line-height:1.4; }
+#feed-modal .feed-product-clear { border:0; background:transparent; color:#794822; cursor:pointer; font-size:23px; width:32px; min-height:36px; flex:none; }
+#feed-modal .feed-product-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+#feed-modal .feed-product-actions button { font-weight:650; color:#A26130; border-color:#E5D0BD; }
+
+/* 검색/등록 팝업: 화면 중앙, 제목/하단 버튼 고정, 본문만 스크롤 */
+#feed-modal .feed-product-modal {
+    position:fixed; inset:0; margin:auto; width:min(520px,calc(100% - 24px));
+    max-width:calc(100% - 24px); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);
+    overflow:hidden; padding:0; border:1px solid #E5D0BD; border-radius:18px;
+    color:#151715; background:#fff; font:inherit; box-shadow:0 18px 54px #0003;
+}
+#feed-modal .feed-product-modal[open] { display:flex; flex-direction:column; }
+#feed-modal .feed-product-modal::backdrop { background:rgba(30,22,16,.35); }
+#feed-modal .feed-product-head { display:flex; flex:none; justify-content:space-between; align-items:center; gap:10px; padding:18px 20px 12px; }
+#feed-modal .feed-product-head h3 { margin:0; font-size:22px; color:#315522; }
+#feed-modal .feed-product-head .feed-close { min-width:36px; min-height:36px; }
+#feed-modal .feed-product-filter { padding:0 20px 10px; flex:none; }
+#feed-modal .feed-product-modal input {
+    width:100%; min-width:0; min-height:44px; padding:10px 12px; font:inherit;
+    border:1px solid #E0E4DB; border-radius:9px; color:#151715; background:#fff;
+}
+#feed-modal .feed-product-modal input:focus-visible { outline:2px solid #C18D65; outline-offset:1px; }
+#feed-modal .feed-search-label { font-size:13px; margin-bottom:5px; color:#60665e; }
+#feed-modal .feed-market-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:10px; }
+#feed-modal .feed-market-tabs .feed-choice { font-size:13px; min-height:39px; }
+#feed-modal .feed-product-results { padding:0 20px; min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; max-height:330px; }
+#feed-modal .feed-product-row {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left;
+    padding:12px; min-height:62px; border:1px solid #E0E4DB; border-radius:10px;
+    background:#fff; color:#151715; cursor:pointer; font:inherit; margin-bottom:7px;
+}
+#feed-modal .feed-product-row span:first-child { min-width:0; overflow-wrap:anywhere; }
+#feed-modal .feed-product-row strong, #feed-modal .feed-product-row small { display:block; line-height:1.4; }
+#feed-modal .feed-product-row small { color:#60665E; font-size:12px; margin-top:4px; }
+#feed-modal .feed-product-row[aria-pressed="true"] { background:#FAEADB; border-color:#C18D65; }
+#feed-modal .feed-product-check { color:#A26130; font-size:20px; flex:none; }
+#feed-modal .feed-empty-results { color:#60665E; padding:25px 6px; text-align:center; line-height:1.5; }
+#feed-modal .feed-product-footer { padding:12px 20px 16px; flex:none; border-top:1px solid #F0F1EE; display:grid; gap:8px; background:#fff; }
+#feed-modal .feed-register-link { color:#A26130; font-weight:650; background:#FFF7F0; border-color:#E5D0BD; }
+#feed-modal #feed-formula-register-form { display:flex; flex-direction:column; min-height:0; overflow:hidden; margin:0; }
+#feed-modal .feed-product-register-body { padding:0 20px 14px; overflow-y:auto; overscroll-behavior:contain; min-height:0; }
+#feed-modal .feed-product-register-body label { margin:12px 0 6px; font-size:14px; }
+#feed-modal .feed-register-columns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#feed-modal .feed-register-group { border:0; min-width:0; padding:0; margin:16px 0 0; }
+#feed-modal .feed-register-group legend { font-weight:650; font-size:14px; padding:0; margin-bottom:8px; }
+#feed-modal .feed-register-markets, #feed-modal .feed-register-bases { display:grid; gap:7px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#feed-modal .feed-register-bases { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#feed-modal .feed-register-bases .feed-choice { font-size:13px; }
+#feed-modal #feed-register-error { margin:10px 0 0; }
+#feed-modal .feed-product-footer.feed-actions { grid-template-columns:1fr 1.1fr; }
+@media(max-width:420px) {
+    #feed-modal .feed-product-head { padding:14px 14px 10px; }
+    #feed-modal .feed-product-head h3 { font-size:20px; }
+    #feed-modal .feed-product-filter, #feed-modal .feed-product-results, #feed-modal .feed-product-register-body { padding-left:14px; padding-right:14px; }
+    #feed-modal .feed-product-footer { padding:10px 14px 12px; }
+    #feed-modal .feed-market-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
