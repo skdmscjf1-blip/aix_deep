@@ -3,7 +3,7 @@
      다른 팀원의 화면에 영향을 주지 않도록 sleep- 이름 사용
 =================================================== -->
 {% load static %}
-<script  src="http://code.jquery.com/jquery-latest.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <link rel="stylesheet" href="{% static 'home/css/sleep_data.css' %}">
 
 <!-- ==================================================
@@ -67,7 +67,7 @@
             <button type="button" class="sleep-cancel">취소</button>
             <button type="submit" class="sleep-save" disabled>저장하기</button>
         </div>
-        <p class="sleep-message" id="sleep-message" role="status">화면 시연용 · 아직 DB에 저장되지 않습니다.</p>
+        <p class="sleep-message" id="sleep-message" role="status">테스트 아이의 수면 기록을 저장합니다.</p>
         </div><!-- sleep-footer 끝 -->
     </form>
         <!-- 날짜/시간 선택 전용 중앙 팝업: 기존 입력 화면과 분리 -->
@@ -581,7 +581,7 @@
         // ajax 통신 완료
         complete:function(){
             saving = false;
-            $("#sleep-form button,#sleep-demo,#sleep-modal.sleep-close")
+            $("#sleep-form button,#sleep-memo,#sleep-modal .sleep-close")
             .prop("disabled",false);
         }
     });

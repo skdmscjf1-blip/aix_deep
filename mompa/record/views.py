@@ -119,3 +119,197 @@ def sleep_save(request):
             'success': False,
             'message': '잘못된 요청입니다.'
         }, status=405)
+
+# 실시간 수면 기록용 테스트 아이 확인
+def timer_access(request):
+
+    # 테스트 환경 확인
+    if settings.SETTINGS_MODULE != 'mompa.settings_test' or not settings.DEBUG:
+        return None, JsonResponse({
+            'success': False,
+            'message': '테스트 환경에서만 사용 가능합니다.'
+        }, status=403)
+
+    # 관리자 로그인 확인
+    if not request.user.is_authenticated or not request.user.is_staff:
+        return None, JsonResponse({
+            'success': False,
+            'message': '관리자 로그인이 필요합니다.'
+        }, status=403)
+
+    # 테스트 아이 조회
+    child = TestChild.objects.filter(
+        child_id=1,
+        member__email='parent1@example.com',
+        name='하루'
+    ).first()
+
+    if child is None:
+        return None, JsonResponse({
+            'success': False,
+            'message': '아이 정보를 찾을 수 없습니다.'
+        }, status=404)
+
+    return child, None
+
+# 실시간 수면 시작
+def sleep_timer_start(request):
+
+    if request.method == 'POST':
+
+        # 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+        # 이미 수면 중인지 확인
+        sleep = SleepRecord.objects.filter(
+            child=child,
+            source='timer',
+            end_at__isnull=True
+        ).order_by('-start_at').first()
+
+        # 기존 수면 기록이 있다면 새로운 기록을 만들지 않음
+        if sleep is not None:
+
+            return JsonResponse({
+                'success': True,
+                'sleep_id': sleep.sleep_id,
+                'start_ms': int(sleep.start_at.timestamp() * 1000),
+                'message': '이미 수면 중입니다.'
+            })
+
+        # 새로운 수면 기록 생성
+        sleep = SleepRecord.objects.create(
+            child=child,
+            start_at=timezone.now(),
+            source='timer'
+        )
+
+        return JsonResponse({
+            'success': True,
+            'sleep_id': sleep.sleep_id,
+            'start_ms': int(sleep.start_at.timestamp() * 1000),
+            'message': '수면 기록을 시작했습니다.'
+        })
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+
+# 실시간 수면 종료
+def sleep_timer_end(request):
+
+    if request.method == 'POST':
+
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+        # HTML에서 수면 기록 번호 가져오기
+        sleep_id = request.POST.get('sleep_id')
+
+        try:
+            sleep_id = int(sleep_id)
+
+        except (ValueError, TypeError):
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+        if sleep_id < 1 or sleep_id > 9223372036854775807:
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+        # 종료할 수면 기록 조회
+        sleep = SleepRecord.objects.filter(
+            sleep_id=sleep_id,
+            child=child,
+            source='timer'
+        ).first()
+
+        if sleep is None:
+
+            return JsonResponse({
+                'success': False,
+                'message': '수면 기록을 찾을 수 없습니다.'
+            }, status=404)
+
+        # 아직 종료하지 않은 기록인 경우
+        if sleep.end_at is None:
+
+            now = timezone.now()
+
+            if now <= sleep.start_at:
+                return JsonResponse({
+                    'success': False,
+                    'message': '종료시간을 확인해 주세요.'
+                }, status=400)
+
+            # 수면 종료시간 저장
+            sleep.end_at = now
+            sleep.save()
+
+        return JsonResponse({
+            'success': True,
+            'sleep_id': sleep.sleep_id,
+            'start_ms': int(sleep.start_at.timestamp() * 1000),
+            'end_ms': int(sleep.end_at.timestamp() * 1000),
+            'message': '수면 기록을 저장했어요.'
+        })
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+
+# 현재 수면 상태 조회
+def sleep_timer_state(request):
+
+    if request.method == 'GET':
+
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+        # 진행 중인 수면 기록 조회
+        sleep = SleepRecord.objects.filter(
+            child=child,
+            source='timer',
+            end_at__isnull=True
+        ).order_by('-start_at').first()
+
+        # 현재 수면 중이 아닌 경우
+        if sleep is None:
+
+            return JsonResponse({
+                'success': True,
+                'running': False
+            })
+
+        # 현재 수면 중인 경우
+        return JsonResponse({
+            'success': True,
+            'running': True,
+            'sleep_id': sleep.sleep_id,
+            'start_ms': int(sleep.start_at.timestamp() * 1000)
+        })
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
