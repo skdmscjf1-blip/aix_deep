@@ -1,5 +1,6 @@
 <!-- 수유 기록: 기존 피치 디자인 + 분유 단백질 원료 선택 -->
 {% load static %}
+
 <!-- CSS 변경 시 이전 캐시와 구분하기 위해 버전 값을 지정합니다. -->
 <link rel="stylesheet" href="{% static 'home/css/feeding_data.css' %}">
 
@@ -12,7 +13,7 @@
         <h2 id="feed-title">수유 기록</h2>
         <button type="button" class="feed-close" aria-label="닫기">×</button>
     </div>
-    <form id="feed-form" method="post" novalidate>
+    <form id="feed-form" method="post" action="{% url 'record:feeding_save' %}" novalidate >
         {% csrf_token %}
         <input type="hidden" name="method" id="feed-method">
         <input type="hidden" name="start_date" id="feed-start-date">
@@ -99,7 +100,7 @@
                 <button type="submit" class="feed-save" disabled>저장하기</button>
             </div>
             <button type="button" class="feed-discard" id="feed-discard" hidden>종료된 타이머 기록 삭제</button>
-            <p id="feed-message" class="feed-message" role="status">화면 시연용 · 아직 DB에 저장되지 않습니다.</p>
+            <p id="feed-message" class="feed-message" role="status">테스트 아이의 수유 기록을 저장합니다.</p>
         </div>
     </form>
     <!-- 독립된 중앙 달력/시간 팝업 : 화면 아래로 늘어나지 않음 -->
@@ -122,6 +123,7 @@
     const amountUnknownButton = byId('amount-unknown');
     // 미측정을 명시적으로 선택했는지 화면에서만 구분합니다. DB에는 빈 수유량을 전달합니다.
     let amountUnknown = false;
+    let saving = false;
     const dateButton = byId('date-button'), timeButton = byId('time-button');
     const save = form.querySelector('.feed-save');
     const demo = '화면 시연용 · 아직 DB에 저장되지 않습니다.';
@@ -210,6 +212,10 @@
 
     // 입력값 체크와 종료 시각 계산. 미래 종료, 음수, 소수는 저장 불가.
     function calculate(showMissing=false) {
+
+        // ajax 저장 중에는 입력 상태를 변경하지 않음
+        if (saving) return{valid:false};
+
         const start = pending ? pending.start : stamp(date.value,time.value);
         const raw = minutes.value;
         const n = Number(raw), amountNumber = Number(amount.value);
@@ -373,7 +379,9 @@
         byId('real-duration').hidden=!pending;
         byId('real-duration').textContent=pending?elapsedText(pending.end-pending.start):'';
         byId('discard').hidden=!pending;
-        byId('message').textContent=demo;
+        byId('message').textContent=pending;
+            ? demo
+            :'테스트 아이의 수유 기록을 저장합니다.'
         showProtein();renderFields();calculate();modal.showModal();
         modal.querySelector('.feed-body').scrollTop=0;
         clearInterval(refresh);
@@ -425,24 +433,162 @@
             else {alert('기록 상태가 변경되었어요. 입력창을 다시 열어 주세요.');close();}
         }
     });
-    form.addEventListener('submit',event=>{
-        event.preventDefault(); // 실제 DB 연동 전 서버 제출 금지
-        const result=calculate(true);
-        if(!result.valid)return;
-        if (!window.mompaRecordNotice) {
-            error.textContent='공통 기록 안내를 연결해 주세요.';
-            error.hidden=false;return;
+    // 저장 중 ESC 키로 팝업 닫기 방지
+modal.addEventListener("cancel", function(event) {
+
+    if (saving) {
+
+        event.preventDefault();
+
+    }
+
+});
+    form.addEventListener('submit',event=>{// 수유 기록 저장
+$("#feed-form").on("submit", function(e) {
+
+    // 페이지 새로고침 방지
+    e.preventDefault();
+
+    // 저장 중 중복 실행 방지
+    if (saving) return;
+
+    // 기존 입력값 검사
+    const result = calculate(true);
+
+    if (!result.valid) return;
+
+
+    // 실시간 수유 기록은 아직 DB 미연동
+    if (pending) {
+
+        const timer = getFeedingTimer();
+
+        if (!timer || !timer.completeFeed(result)) {
+
+            error.textContent = "수유 기록 상태를 확인해 주세요.";
+            error.hidden = false;
+
+            return;
+
         }
-        const timer=getFeedingTimer();
-        if(timer && !timer.completeFeed(result)){
-            error.textContent='수유 기록 상태가 변경되었습니다. 입력창을 다시 열어 주세요.';
-            error.hidden=false;return;
-        }
-        // 저장을 확인한 분유 원료만 다음 입력 때 불러옵니다.
+
         rememberProtein();
-        saved=true; pending=null; close();
-        window.mompaRecordNotice.show('수유 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
+
+        saved = true;
+        pending = null;
+
+        close();
+
+        window.mompaRecordNotice.show(
+            "수유 기록 입력을 확인했어요.",
+            "DB 미연동 · 화면 시연용"
+        );
+
+        return;
+
+    }
+
+
+    // form 데이터 가져오기
+    let formData = $(this).serialize();
+
+    saving = true;
+
+
+    // 현재 활성화되어 있는 입력 태그와 버튼 가져오기
+    let controls = $(
+        "#feed-form button:enabled, " +
+        "#feed-form input:enabled, " +
+        "#feed-form textarea:enabled, " +
+        "#feed-modal .feed-close:enabled"
+    );
+
+    // 저장 중 입력값 변경 및 중복 클릭 방지
+    controls.prop("disabled", true);
+
+    $("#feed-message").text("저장 중입니다...");
+
+
+    // 수유 직접 입력 AJAX
+    $.ajax({
+
+        url: $(this).attr("action"),
+
+        type: "POST",
+
+        data: formData,
+
+        dataType: "json",
+
+
+        // 서버 요청 성공
+        success: function(data) {
+
+            if (data.success) {
+
+                // 마지막으로 선택한 분유 원료 기억
+                rememberProtein();
+
+                saved = true;
+
+                pending = null;
+
+                // 팝업 닫기
+                close();
+
+                // 저장 완료 알림
+                window.mompaRecordNotice.show(
+                    data.message,
+                    "수유 기록이 정상적으로 저장되었습니다."
+                );
+
+            } else {
+
+                $("#feed-message").text(data.message);
+
+            }
+
+        },
+
+
+        // 서버 요청 실패
+        error: function(xhr) {
+
+            if (xhr.responseJSON) {
+
+                $("#feed-message").text(
+                    xhr.responseJSON.message
+                );
+
+            } else {
+
+                $("#feed-message").text(
+                    "통신 오류입니다. 저장 여부를 확인해 주세요."
+                );
+
+            }
+
+        },
+
+
+        // AJAX 통신 완료
+        complete: function() {
+
+            saving = false;
+
+            controls.prop("disabled", false);
+
+            if (modal.open) {
+
+                calculate();
+
+            }
+
+        }
+
     });
+
+});
 })();
 </script>
 

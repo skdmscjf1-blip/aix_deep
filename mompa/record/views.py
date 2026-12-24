@@ -499,6 +499,7 @@ def feeding_save(request):
             status='completed',
             memo=memo
         )
+        print('수유 기록 DB 저장 완료!')
 
 
         # 10. 저장 성공 응답
