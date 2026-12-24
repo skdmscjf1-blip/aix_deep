@@ -14,140 +14,628 @@
     </div>
     <button type="button" id="feed-live-toggle">수유 시작</button>
 </section>
+<!-- AJAX POST 요청에 사용할 CSRF 토큰 -->
+<form id="feed-timer-form" method="post" hidden>
+
+    {% csrf_token %}
+
+</form>
 
 <!-- 수유 타이머 : 수면 파일이나 공통 JavaScript에 의존하지 않습니다. -->
 <script>
-(function () {
-    const panel = document.getElementById('feed-live');
-    const label = document.getElementById('feed-live-label');
-    const clock = document.getElementById('feed-live-time');
-    const detail = document.getElementById('feed-live-start');
-    const button = document.getElementById('feed-live-toggle');
 
-    // 수유만의 저장 키 및 상태. 수면과 다른 키를 사용합니다.
-    const key = 'mompa.feed.demo.v2';
-    const oldSharedKey = 'mompa.behavior.demo.v1';
-    let state = {start:null,pendingFeed:null,lastFeed:null};
-    let storageOK = true;
-    let interval = null;
+$(function() {
 
-    function restore() {
-        try {
-            const saved = sessionStorage.getItem(key);
-            if (saved !== null) {
-                state = JSON.parse(saved) || {start:null,pendingFeed:null,lastFeed:null};
+    // ==========================================
+    // 1. 실시간 수유 관련 변수
+    // ==========================================
+
+    let feedId = null;
+    let startTime = null;
+    let endTime = null;
+
+    let status = "idle";
+    let timer = null;
+
+    let saving = false;
+    let stateChecked = false;
+
+    // CSRF 토큰 가져오기
+    let csrfToken = $("#feed-timer-form input[name='csrfmiddlewaretoken']").val();
+
+
+    // ==========================================
+    // 2. 수유 지속시간 계산
+    // ==========================================
+
+    function formatTime(seconds) {
+
+        seconds = Math.max(0, Math.floor(seconds));
+
+        let hour = Math.floor(seconds / 3600);
+        let minute = Math.floor((seconds % 3600) / 60);
+        let second = seconds % 60;
+
+        return String(hour).padStart(2, "0") + ":" +
+               String(minute).padStart(2, "0") + ":" +
+               String(second).padStart(2, "0");
+
+    }
+
+
+    // ==========================================
+    // 3. 타이머 갱신
+    // ==========================================
+
+    function updateTimer() {
+
+        let seconds = (Date.now() - startTime) / 1000;
+
+        $("#feed-live-time").text(formatTime(seconds));
+
+    }
+
+
+    // ==========================================
+    // 4. 수유 상태에 따른 화면 변경
+    // ==========================================
+
+    function updateScreen() {
+
+        clearInterval(timer);
+
+        $("#feed-live-toggle").prop("disabled", saving);
+
+
+        // 서버 상태를 확인하지 못한 경우
+        if (stateChecked == false) {
+
+            $("#feed-live").attr("data-running", "false");
+            $("#feed-live-label").text("수유 상태 확인");
+            $("#feed-live-start").text("DB 상태를 확인해 주세요.");
+
+            if (saving == true) {
+
+                $("#feed-live-toggle").text("확인 중...");
+
             } else {
-                // 기존 버전에서 진행 중이거나 입력 대기인 기록을 이어서 사용합니다.
-                const shared = JSON.parse(sessionStorage.getItem(oldSharedKey) || 'null');
-                if (shared) state = {start:shared.feed,pendingFeed:shared.pendingFeed,lastFeed:shared.lastFeed};
+
+                $("#feed-live-toggle").text("다시 확인");
+
             }
-        } catch (error) { storageOK = false; }
-        if (!state || typeof state !== 'object') state = {start:null,pendingFeed:null,lastFeed:null};
-        if (!Number.isFinite(state.start) || state.start <= 0 || state.start > Date.now()) state.start = null;
-        for (const type of ['pendingFeed','lastFeed']) {
-            const item = state[type];
-            if (!item || !Number.isFinite(item.start) || item.start <= 0 || item.start > Date.now() ||
-                (item.end === null ? type !== 'lastFeed' : !Number.isFinite(item.end) || item.end < item.start || item.end > Date.now())) state[type] = null;
+
+            return;
+
         }
-        if (state.pendingFeed) state.start = null;
-        persist();
+
+
+        // 현재 수유 중
+        if (status == "running") {
+
+            $("#feed-live").attr("data-running", "true");
+
+            $("#feed-live-label").text("현재 수유 중");
+
+            $("#feed-live-toggle").text("수유 종료");
+
+            $("#feed-live-start").text("실시간 수유 기록 중");
+
+            updateTimer();
+
+            if (document.hidden == false) {
+
+                timer = setInterval(updateTimer, 1000);
+
+            }
+
+        }
+
+
+        // 수유 상세정보 입력 대기
+        else if (status == "pending") {
+
+            $("#feed-live").attr("data-running", "false");
+
+            $("#feed-live-label").text("수유 입력 대기");
+
+            $("#feed-live-toggle").text("기록 완료");
+
+            $("#feed-live-start").text("수유 상세정보를 입력해 주세요.");
+
+            let seconds = (endTime - startTime) / 1000;
+
+            $("#feed-live-time").text(formatTime(seconds));
+
+        }
+
+
+        // 수유 시작 대기
+        else {
+
+            $("#feed-live").attr("data-running", "false");
+
+            $("#feed-live-label").text("실시간 수유 기록");
+
+            $("#feed-live-toggle").text("수유 시작");
+
+            $("#feed-live-start").text("수유 시작 버튼을 눌러 주세요.");
+
+            $("#feed-live-time").text("00:00:00");
+
+        }
+
+
+        // 서버 통신 중
+        if (saving == true) {
+
+            $("#feed-live-toggle").text("처리 중...");
+
+        }
+
     }
-    function persist() {
-        try { sessionStorage.setItem(key, JSON.stringify(state)); }
-        catch (error) { storageOK = false; }
+
+
+    // ==========================================
+    // 5. 현재 수유 상태 조회
+    // ==========================================
+
+    function feedingState() {
+
+        if (saving == true) {
+
+            return;
+
+        }
+
+        saving = true;
+
+        updateScreen();
+
+
+        $.ajax({
+
+            url: "{% url 'record:feeding_timer_state' %}",
+
+            type: "GET",
+
+            cache: false,
+
+            dataType: "json",
+
+
+            success: function(data) {
+
+                if (data.success == true) {
+
+                    // 서버에서 전달받은 수유 상태
+                    status = data.status;
+
+
+                    // 현재 수유 기록이 없는 경우
+                    if (status == "idle") {
+
+                        feedId = null;
+                        startTime = null;
+                        endTime = null;
+
+                    } else {
+
+                        // 서버에서 전달받은 데이터 저장
+                        feedId = data.feed_id;
+                        startTime = data.start_ms;
+                        endTime = data.end_ms;
+
+                    }
+
+                    stateChecked = true;
+
+                } else {
+
+                    stateChecked = false;
+
+                    alert(data.message);
+
+                }
+
+            },
+
+
+            error: function(xhr) {
+
+                stateChecked = false;
+
+                if (xhr.responseJSON) {
+
+                    alert(xhr.responseJSON.message);
+
+                } else {
+
+                    alert("수유 상태 조회에 실패했습니다.");
+
+                }
+
+            },
+
+
+            complete: function() {
+
+                saving = false;
+
+                updateScreen();
+
+            }
+
+        });
+
     }
-    function publish() {
-        persist();
-        render();
+
+
+    // ==========================================
+    // 6. 실시간 수유 시작
+    // ==========================================
+
+    function feedingStart() {
+
+        if (saving == true) {
+
+            return;
+
+        }
+
+        saving = true;
+
+        updateScreen();
+
+
+        $.ajax({
+
+            url: "{% url 'record:feeding_timer_start' %}",
+
+            type: "POST",
+
+            data: {
+
+                csrfmiddlewaretoken: csrfToken
+
+            },
+
+            dataType: "json",
+
+
+            success: function(data) {
+
+                if (data.success == true) {
+
+                    // 서버에서 전달받은 데이터 저장
+                    feedId = data.feed_id;
+
+                    startTime = data.start_ms;
+
+                    endTime = data.end_ms;
+
+                    status = data.status;
+
+                    stateChecked = true;
+
+                    console.log("실시간 수유 시작 성공!");
+
+                } else {
+
+                    stateChecked = false;
+
+                    alert(data.message);
+
+                }
+
+            },
+
+
+            error: function(xhr) {
+
+                stateChecked = false;
+
+                if (xhr.responseJSON) {
+
+                    alert(xhr.responseJSON.message);
+
+                } else {
+
+                    alert("수유 시작에 실패했습니다. 상태를 다시 확인해 주세요.");
+
+                }
+
+            },
+
+
+            complete: function() {
+
+                saving = false;
+
+                updateScreen();
+
+            }
+
+        });
+
     }
-    const pad = n => String(n).padStart(2,'0');
-    function elapsed(start,end=Date.now()) {
-        const seconds = Math.max(0,Math.floor((end-start)/1000));
-        return [Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(pad).join(':');
+
+
+    // ==========================================
+    // 7. 실시간 수유 종료
+    // ==========================================
+
+    function feedingEnd() {
+
+        if (saving == true) {
+
+            return;
+
+        }
+
+        saving = true;
+
+        let endSuccess = false;
+
+        updateScreen();
+
+
+        $.ajax({
+
+            url: "{% url 'record:feeding_timer_end' %}",
+
+            type: "POST",
+
+            data: {
+
+                csrfmiddlewaretoken: csrfToken,
+
+                feed_id: feedId
+
+            },
+
+            dataType: "json",
+
+
+            success: function(data) {
+
+                if (data.success == true) {
+
+                    // 서버에서 전달받은 데이터 저장
+                    feedId = data.feed_id;
+
+                    startTime = data.start_ms;
+
+                    endTime = data.end_ms;
+
+                    status = data.status;
+
+                    stateChecked = true;
+
+                    endSuccess = true;
+
+                    console.log("실시간 수유 종료 성공!");
+
+                } else {
+
+                    stateChecked = false;
+
+                    alert(data.message);
+
+                }
+
+            },
+
+
+            error: function(xhr) {
+
+                stateChecked = false;
+
+                if (xhr.responseJSON) {
+
+                    alert(xhr.responseJSON.message);
+
+                } else {
+
+                    alert("수유 종료에 실패했습니다. 상태를 다시 확인해 주세요.");
+
+                }
+
+            },
+
+
+            complete: function() {
+
+                saving = false;
+
+                updateScreen();
+
+                // 수유 종료 성공 시 팝업 실행
+                if (endSuccess == true && status == "pending") {
+
+                    openFeedForm();
+
+                }
+
+            }
+
+        });
+
     }
-    function time(ms) {
-        return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
-    }
-    function tick() {
-        if (state.start !== null) clock.textContent = elapsed(state.start);
-    }
-    function render() {
-        clearInterval(interval);
-        const running = state.start !== null;
-        const pending = state.pendingFeed;
-        panel.dataset.running = String(running);
-        label.textContent = running ? '현재 수유 중' : pending ? '수유 입력 대기' : '실시간 수유 기록';
-        button.textContent = running ? '수유 종료' : pending ? '기록 완료' : '수유 시작';
-        clock.textContent = running ? elapsed(state.start) :
-            pending ? elapsed(pending.start,pending.end) :
-            state.lastFeed ? (state.lastFeed.end===null?'--:--:--':elapsed(state.lastFeed.start,state.lastFeed.end)) : '00:00:00';
-        detail.textContent = running ? '시작 ' + time(state.start) :
-            pending ? '수유 종료 · 상세 입력 필요' : state.lastFeed ? '입력 확인 · DB 미저장' : '시연용 · DB 미연동';
-        if (!storageOK) detail.textContent += ' · 현재 화면에서만 유지';
-        // 화면이 보일 때만 계산하므로 서버 요청이나 백그라운드 타이머 증가가 없습니다.
-        if (running && !document.hidden) interval = setInterval(tick,1000);
-    }
+
+
+    // ==========================================
+    // 8. 수유 상세정보 입력 팝업 실행
+    // ==========================================
 
     function openFeedForm() {
-        // 수유 상세 입력에만 이벤트를 전달합니다.
-        // 입력 팝업을 닫아도 pendingFeed는 유지됩니다.
-        if (!document.getElementById('feed-modal')) {
-            alert('수유 입력창을 연결해 주세요. 종료된 기록은 입력 대기 상태로 유지됩니다.');
-            return;
-        }
-        document.dispatchEvent(new Event('mompa:feed-pending'));
+
+        document.dispatchEvent(
+            new Event("mompa:feed-pending")
+        );
+
     }
 
-    button.addEventListener('click',function () {
-        if (state.start !== null) {
-            const now = Date.now();
-            if (now < state.start) { alert('기기 시간이 변경되었습니다. 현재 시각을 확인해 주세요.'); return; }
-            state.pendingFeed = {start:state.start,end:now};
-            state.start = null;
-            publish();
-            openFeedForm();
-        } else if (state.pendingFeed) {
-            openFeedForm();
-        } else {
-            // 수면 실행 여부와 관계없이 수유를 즉시 시작합니다.
-            state.start = Date.now();
-            publish();
+
+    // ==========================================
+    // 9. 수유 시작 및 종료 버튼 클릭
+    // ==========================================
+
+    $("#feed-live-toggle").click(function() {
+
+        if (saving == true) {
+
+            return;
+
         }
+
+
+        // 수유 상태 확인이 필요한 경우
+        if (stateChecked == false) {
+
+            feedingState();
+
+        }
+
+
+        // 현재 수유 중
+        else if (status == "running") {
+
+            feedingEnd();
+
+        }
+
+
+        // 수유 상세정보 입력 대기
+        else if (status == "pending") {
+
+            openFeedForm();
+
+        }
+
+
+        // 수유 시작 대기
+        else {
+
+            feedingStart();
+
+        }
+
     });
 
-    // 수유 직접 입력 팝업과 연결하는 수유 전용 함수입니다.
-    // 수면 타이머는 이 함수를 사용하지 않으며, include 순서도 관계없습니다.
+
+    // ==========================================
+    // 10. 기존 수유 입력 팝업 연결
+    // ==========================================
+
     window.mompaFeed = {
-        get() { return JSON.parse(JSON.stringify({feed:state.start,pendingFeed:state.pendingFeed,lastFeed:state.lastFeed})); },
-        completeFeed(record) {
-            if (state.start !== null) return false;
-            if (state.pendingFeed) {
-                // 이전에 열렸던 수유 입력 팝업이 다른 기록을 저장하는 것을 방지합니다.
-                if (record.start !== state.pendingFeed.start || record.end !== state.pendingFeed.end) return false;
-                state.lastFeed = {...state.pendingFeed};
-                state.pendingFeed = null;
-            } else {
-                if (!Number.isFinite(record.start) || record.start <= 0 || record.start > Date.now() ||
-                    (record.end !== null && (!Number.isFinite(record.end) || record.end < record.start || record.end > Date.now()))) return false;
-                state.lastFeed = {start:record.start,end:record.end};
+
+        get: function() {
+
+            let currentFeed = null;
+            let pendingFeed = null;
+
+            if (status == "running") {
+
+                currentFeed = startTime;
+
             }
-            publish();
-            return true;
+
+            if (status == "pending") {
+
+                pendingFeed = {
+
+                    feed_id: feedId,
+                    start: startTime,
+                    end: endTime
+
+                };
+
+            }
+
+            return {
+
+                feed: currentFeed,
+                pendingFeed: pendingFeed,
+                lastFeed: null
+
+            };
+
         },
-        discardFeed(record) {
-            if (!record || !state.pendingFeed || record.start !== state.pendingFeed.start || record.end !== state.pendingFeed.end) return false;
-            state.pendingFeed = null;
-            publish();
-            return true;
+
+
+        // 다음 단계에서 실제 DB 저장 연결
+        completeFeed: function(record) {
+
+            alert("실시간 수유 최종 저장 기능은 연결 중입니다.");
+
+            return false;
+
+        },
+
+
+        // 다음 단계에서 실제 DB 삭제 연결
+        discardFeed: function(record) {
+
+            alert("실시간 수유 삭제 기능은 연결 중입니다.");
+
+            return false;
+
         }
+
     };
-    document.addEventListener('visibilitychange',render);
-    window.addEventListener('pagehide',() => clearInterval(interval));
-    window.addEventListener('pageshow',event => {
-        if (event.persisted && storageOK) restore();
-        render();
+
+
+    // ==========================================
+    // 11. 상태 확인 전 직접 입력 제한
+    // ==========================================
+
+    document.addEventListener("click", function(event) {
+
+        if (event.target.closest("[data-feed-open]")) {
+
+            if (saving == true || stateChecked == false) {
+
+                event.preventDefault();
+
+                event.stopImmediatePropagation();
+
+                alert("실시간 수유 상태를 먼저 확인해 주세요.");
+
+            }
+
+        }
+
+    }, true);
+
+
+    // ==========================================
+    // 12. 화면 이동 시 타이머 관리
+    // ==========================================
+
+    document.addEventListener("visibilitychange", function() {
+
+        updateScreen();
+
     });
-    restore();
-    render();
-})();
+
+
+    window.addEventListener("pageshow", function(event) {
+
+        if (event.persisted == true) {
+
+            feedingState();
+
+        }
+
+    });
+
+
+    // ==========================================
+    // 13. 홈페이지 접속 시 수유 상태 조회
+    // ==========================================
+
+    feedingState();
+
+});
+
 </script>
