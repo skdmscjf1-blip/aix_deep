@@ -515,3 +515,200 @@ def feeding_save(request):
             'success': False,
             'message': '잘못된 요청입니다.'
         }, status=405)
+
+#---------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------
+# 실시간 수유 시작
+def feeding_timer_start(request):
+
+    print('실시간 수유 시작 함수 실행!')
+
+    # POST 요청인지 확인
+    if request.method == 'POST':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+
+            return error
+
+
+        # 2. 기존 실시간 수유 기록 조회
+        feed = FeedingRecord.objects.filter(
+            child=child,
+            source='timer',
+            status__in=['running', 'pending']
+        ).order_by('-start_at').first()
+
+
+        # 3. 기존 수유 기록이 없다면 새로 생성
+        if feed is None:
+
+            feed = FeedingRecord.objects.create(
+                child=child,
+                start_at=timezone.now(),
+                source='timer',
+                status='running'
+            )
+
+            print('실시간 수유 시작 DB 저장 완료!')
+
+
+        # 4. 종료시간 확인
+        end_ms = None
+
+        if feed.end_at is not None:
+
+            end_ms = int(feed.end_at.timestamp() * 1000)
+
+
+        # 5. AJAX로 전달할 데이터
+        data = {
+            'success': True,
+            'feed_id': feed.feed_id,
+            'start_ms': int(feed.start_at.timestamp() * 1000),
+            'end_ms': end_ms,
+            'status': feed.status
+        }
+
+
+        # 6. 서버 응답 반환
+        return JsonResponse(data)
+
+
+    else:
+
+        data = {
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }
+
+        return JsonResponse(data, status=405)
+
+# 실시간 수유 종료
+def feeding_timer_end(request):
+
+    print('실시간 수유 종료 함수 실행!')
+
+    # POST 요청인지 확인
+    if request.method == 'POST':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+
+            return error
+
+
+        # 2. HTML에서 수유 기록 번호 가져오기
+        feed_id = request.POST.get('feed_id')
+
+
+        # 3. 수유 기록 번호를 정수로 변환
+        try:
+
+            feed_id = int(feed_id)
+
+        except (ValueError, TypeError):
+
+            data = {
+                'success': False,
+                'message': '잘못된 수유 기록 번호입니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 수유 기록 번호의 범위 확인
+        if feed_id < 1 or feed_id > 9223372036854775807:
+
+            data = {
+                'success': False,
+                'message': '잘못된 수유 기록 번호입니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 4. 종료할 수유 기록 조회
+        feed = FeedingRecord.objects.filter(
+            feed_id=feed_id,
+            child=child,
+            source='timer',
+            status__in=['running', 'pending']
+        ).first()
+
+
+        # 수유 기록이 존재하지 않는 경우
+        if feed is None:
+
+            data = {
+                'success': False,
+                'message': '수유 기록을 찾을 수 없습니다.'
+            }
+
+            return JsonResponse(data, status=404)
+
+
+        # 5. 현재 수유 중인지 확인
+        if feed.status == 'running':
+
+            # 현재시간 가져오기
+            now = timezone.now()
+
+
+            # 종료시간 검사
+            if now <= feed.start_at:
+
+                data = {
+                    'success': False,
+                    'message': '수유 종료시간을 확인해 주세요.'
+                }
+
+                return JsonResponse(data, status=400)
+
+
+            # 6. 수유 종료시간 및 상태 수정
+            feed.end_at = now
+
+            feed.status = 'pending'
+
+            feed.save()
+
+            print('실시간 수유 종료 DB 저장 완료!')
+
+
+        # 종료시간 존재 여부 확인
+        if feed.end_at is None:
+
+            data = {
+                'success': False,
+                'message': '수유 종료시간이 없습니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 7. AJAX로 전달할 데이터
+        data = {
+            'success': True,
+            'feed_id': feed.feed_id,
+            'start_ms': int(feed.start_at.timestamp() * 1000),
+            'end_ms': int(feed.end_at.timestamp() * 1000),
+            'status': feed.status,
+            'message': '수유 상세정보를 입력해 주세요.'
+        }
+
+        return JsonResponse(data)
+
+
+    else:
+
+        data = {
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }
+
+        return JsonResponse(data, status=405)
