@@ -19,6 +19,19 @@ urlpatterns = [
     path('sleep_timer_state/', views.sleep_timer_state,name='sleep_timer_state'),
     # 수유 직접 입력 저장
     path('feeding_save/', views.feeding_save,name='feeding_save'),
+#---------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------
+    # 실시간 수유 시작
+    path('feeding_timer_start/', views.feeding_timer_start,name='feeding_timer_start'),     #요청 방식 POST
+    # 실시간 수유 종료
+    path('feeding_timer_end/', views.feeding_timer_end,name='feeding_timer_end'),           #요청 방식 POST
+    # 실시간 수유 상태 조회
+    path('feeding_timer_state/', views.feeding_timer_state,name='feeding_timer_state'),     #요청 방식 GET
+    # 실시간 수유 최종 저장
+    path('feeding_timer_complete/', views.feeding_timer_complete,name='feeding_timer_complete'),    #요청 방식 POST
+    # 실시간 수유 기록 삭제
+    path('feeding_timer_discard/', views.feeding_timer_discard,name='feeding_timer_discard'),       #요청 방식 POST
+
 ]
 
 
