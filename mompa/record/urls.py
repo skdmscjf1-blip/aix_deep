@@ -17,7 +17,8 @@ urlpatterns = [
     path('sleep_timer_end/', views.sleep_timer_end,name='sleep_timer_end'),
     # 현재 수면 상태 조회
     path('sleep_timer_state/', views.sleep_timer_state,name='sleep_timer_state'),
-
+    # 수유 직접 입력 저장
+    path('feeding_save/', views.feeding_save,name='feeding_save'),
 ]
 
 
