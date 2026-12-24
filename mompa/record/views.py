@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.conf import settings
 from datetime import datetime
 
-from record.models import SleepRecord
+from record.models import SleepRecord,FeedingRecord
 from testprofile.models import TestChild
 
 # 수면 기록 화면
@@ -15,6 +15,9 @@ def sleep_data(request):
 def feeding_data(request):
     return render (request,'feeding_data.html')
 
+
+#---------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------
 # 수면 직접 입력 저장
 def sleep_save(request):
 
@@ -306,6 +309,204 @@ def sleep_timer_state(request):
             'sleep_id': sleep.sleep_id,
             'start_ms': int(sleep.start_at.timestamp() * 1000)
         })
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+#---------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------
+# 수유 직접 입력 저장
+def feeding_save(request):
+
+    if request.method == 'POST':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+
+        # 2. HTML에서 입력 데이터 가져오기
+        method = request.POST.get('method')
+
+        protein_base = request.POST.get('protein_base')
+
+        start_date = request.POST.get('start_date')
+        start_time = request.POST.get('start_time')
+
+        end_date = request.POST.get('end_date')
+        end_time = request.POST.get('end_time')
+
+        amount_ml = request.POST.get('amount_ml')
+
+        memo = request.POST.get('memo', '')
+
+        source = request.POST.get('source')
+
+
+        # 3. 직접 입력인지 확인
+        if source != 'manual':
+
+            return JsonResponse({
+                'success': False,
+                'message': '수유 직접 입력 요청이 아닙니다.'
+            }, status=400)
+
+
+        # 4. 수유 방법 확인
+        if method not in ['breast', 'formula']:
+
+            return JsonResponse({
+                'success': False,
+                'message': '수유 방법을 선택해 주세요.'
+            }, status=400)
+
+
+        # 5. 분유 단백질 원료 확인
+        if method == 'breast':
+
+            protein_base = None
+
+        elif not protein_base:
+
+            protein_base = None
+
+        elif protein_base not in [
+            'cow',
+            'goat',
+            'soy',
+            'rice',
+            'amino',
+            'other',
+            'unknown'
+        ]:
+
+            return JsonResponse({
+                'success': False,
+                'message': '올바른 단백질 원료를 선택해 주세요.'
+            }, status=400)
+
+
+        # 6. 수유량 확인
+        if not amount_ml:
+
+            amount_ml = None
+
+        else:
+
+            try:
+
+                amount_ml = int(amount_ml)
+
+                if amount_ml < 1 or amount_ml > 9223372036854775807:
+
+                    return JsonResponse({
+                        'success': False,
+                        'message': '올바른 수유량을 입력해 주세요.'
+                    }, status=400)
+
+            except ValueError:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '수유량은 정수로 입력해 주세요.'
+                }, status=400)
+
+
+        # 7. 수유 시작시간 및 종료시간 변환
+        try:
+
+            start_at = datetime.strptime(
+                start_date + ' ' + start_time,
+                '%Y-%m-%d %H:%M'
+            )
+
+            start_at = timezone.make_aware(start_at)
+
+            # 종료시간을 입력한 경우
+            if end_date and end_time:
+
+                end_at = datetime.strptime(
+                    end_date + ' ' + end_time,
+                    '%Y-%m-%d %H:%M'
+                )
+
+                end_at = timezone.make_aware(end_at)
+
+            # 종료시간이 모두 비어 있는 경우
+            elif not end_date and not end_time:
+
+                end_at = None
+
+            # 종료 날짜와 시간 중 하나만 존재하는 경우
+            else:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '종료 날짜와 시간을 확인해 주세요.'
+                }, status=400)
+
+        except (ValueError, TypeError):
+
+            return JsonResponse({
+                'success': False,
+                'message': '날짜와 시간을 확인해 주세요.'
+            }, status=400)
+
+
+        # 8. 미래시간 검사
+        now = timezone.now()
+
+        if start_at > now:
+
+            return JsonResponse({
+                'success': False,
+                'message': '미래 시간은 기록할 수 없습니다.'
+            }, status=400)
+
+
+        # 종료시간이 존재하는 경우에만 검사
+        if end_at is not None:
+
+            if start_at >= end_at:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '종료시간은 시작시간보다 늦어야 합니다.'
+                }, status=400)
+
+            if end_at > now:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '미래 시간은 기록할 수 없습니다.'
+                }, status=400)
+
+
+        # 9. 수유 기록 DB 저장
+        FeedingRecord.objects.create(
+            child=child,
+            method=method,
+            protein_base=protein_base,
+            start_at=start_at,
+            end_at=end_at,
+            amount_ml=amount_ml,
+            source='manual',
+            status='completed',
+            memo=memo
+        )
+
+
+        # 10. 저장 성공 응답
+        return JsonResponse({
+            'success': True,
+            'message': '수유 기록을 저장했어요.'
+        })
+
 
     else:
 
