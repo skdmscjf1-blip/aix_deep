@@ -15,7 +15,7 @@ class SleepRecordAdmin(admin.ModelAdmin):
 
 
 #수면 기록 등록
-admin.site.register(SleepRecord)
+admin.site.register(SleepRecord, SleepRecordAdmin)
 #수유 기록 등록
 admin.site.register(FeedingRecord)
 #대소변 기록 등록

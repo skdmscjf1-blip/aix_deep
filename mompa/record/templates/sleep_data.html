@@ -3,6 +3,7 @@
      다른 팀원의 화면에 영향을 주지 않도록 sleep- 이름 사용
 =================================================== -->
 {% load static %}
+<script  src="http://code.jquery.com/jquery-latest.min.js"></script>
 <link rel="stylesheet" href="{% static 'home/css/sleep_data.css' %}">
 
 <!-- ==================================================
@@ -19,7 +20,7 @@
     </div>
 
     <!-- 현재는 화면 시연용. DB 연동 단계에서 POST URL을 지정할 예정 -->
-    <form id="sleep-form" method="post">
+    <form id="sleep-form" method="post" action="{% url 'record:sleep_save' %}">
         {% csrf_token %}
         <div class="sleep-body">
         <div class="sleep-times">
