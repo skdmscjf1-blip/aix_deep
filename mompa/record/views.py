@@ -712,3 +712,60 @@ def feeding_timer_end(request):
         }
 
         return JsonResponse(data, status=405)
+
+# 실시간 수유 상태 조회
+def feeding_timer_state(request):
+
+    print('실시간 수유 상태 조회 함수 실행!')
+
+    if request.method == 'GET':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+        # 2. 현재 진행 중이거나 입력 대기 중인 수유 기록 조회
+        feed = FeedingRecord.objects.filter(
+            child=child,
+            source='timer',
+            status__in=['running', 'pending']
+        ).order_by('-start_at').first()
+
+        # 3. 진행 중인 수유 기록이 없는 경우
+        if feed is None:
+
+            data = {
+                'success': True,
+                'status': 'idle'
+            }
+
+            return JsonResponse(data)
+
+        # 4. 수유 종료시간 확인
+        end_ms = None
+
+        if feed.end_at is not None:
+
+            end_ms = int(feed.end_at.timestamp() * 1000)
+
+        # 5. 현재 수유 상태 전달
+        data = {
+            'success': True,
+            'feed_id': feed.feed_id,
+            'start_ms': int(feed.start_at.timestamp() * 1000),
+            'end_ms': end_ms,
+            'status': feed.status
+        }
+
+        return JsonResponse(data)
+
+    else:
+
+        data = {
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }
+
+        return JsonResponse(data, status=405)
