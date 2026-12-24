@@ -3,7 +3,9 @@
      다른 팀원의 화면에 영향을 주지 않도록 sleep- 이름 사용
 =================================================== -->
 {% load static %}
+{% if not has_child %}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+{% endif %}
 <link rel="stylesheet" href="{% static 'home/css/sleep_data.css' %}">
 
 <!-- ==================================================
