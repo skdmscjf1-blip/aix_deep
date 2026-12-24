@@ -563,12 +563,10 @@ $(function() {
         },
 
 
-        // 다음 단계에서 실제 DB 저장 연결
-        completeFeed: function(record) {
+        // 수유 최종 저장 후 DB 상태 다시 조회
+        refreshState: function() {
 
-            alert("실시간 수유 최종 저장 기능은 연결 중입니다.");
-
-            return false;
+            feedingState();
 
         },
 
