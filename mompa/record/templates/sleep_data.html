@@ -108,7 +108,8 @@
     let opener = null;
     let activeField = null;
     let monthCursor = null;
-    const demoMessage = '화면 시연용 · 아직 DB에 저장되지 않습니다.';
+    const demoMessage = '테스트 아이의 수면 기록을 저장합니다.';
+    let saving = false;
     const pad = number => String(number).padStart(2, '0');
 
     // 한국 시간 기준 오늘 날짜와 현재 시각을 구함
@@ -508,22 +509,83 @@
         closePicker(false);
         if (opener) opener.focus();
     });
-
-    // 시연용: 아직 실제 POST 요청을 보내지 않음
-    form.addEventListener('submit', function (event) {
+    // 저장 중 ESC 키로 팝업 닫기 방지
+    modal.addEventListener('cancel',function(event){
+        if(saving)
         event.preventDefault();
+    });
+
+
+    // 수면 기록 저장 
+    $("#sleep-form").on("submit",function(e){
+        // form 자동 전송 및 페이지 새로고침 방지
+        e.preventDefault();
+
+        // 이미 저장 중이라면 실행하지 않음
+        if (saving) return;
+
+        // 기존 날짜 및 시간 검사
         const invalid = calculate(true);
-        if (invalid) {
+
+        if (invalid){
             buttons[invalid].focus();
             return;
         }
-        if (!window.mompaRecordNotice) {
-            message.textContent = '공통 기록 안내를 연결해 주세요.';
-            return;
+
+        // form 입렵값 가져오기
+        let formData = $(this).serialize();
+
+        // 저장 중 중복 클릭 및 입력값 변경 방지
+        saving = true;
+
+        $("#sleep-form button,#sleep-memo,#sleep-modal .sleep-close").prop("disabled", true);
+
+        message.textContent = "저장 중입니다..";
+
+        //ajax
+    $.ajax({
+        url : $(this).attr('action'),
+        type:"POST",
+        data : formData,
+        dataType:"json",
+        success: function(data){
+            if (data.success){
+                //수면 기록 팝업 닫기
+                modal.close();
+                //기존 공통 저장 완료 알림
+                if (window.mompaRecordNotice){
+                    window.mompaRecordNotice.show(
+                        data.message,
+                        "수면 기록이 정상적으로 저장되었습니다."
+                    );
+
+                } else {
+                    alert(data.message);
+                }
+            }else{
+                message.textContent = data.message;
+            }
+
+        },
+        
+        // 서버 요청 실패
+        error:function(xhr){
+            if (xhr.responseJSON){
+                message.textContent = xhr.responseJSON.message;
+
+            }else{
+                message.textContent = " 통신 오류 입니다. 저장 여부를 확인해 주세요. ";
+            }
+        
+        },
+        // ajax 통신 완료
+        complete:function(){
+            saving = false;
+            $("#sleep-form button,#sleep-demo,#sleep-modal.sleep-close")
+            .prop("disabled",false);
         }
-        closePicker(false);
-        modal.close();
-        window.mompaRecordNotice.show('수면 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
     });
+});
+
 })();
 </script>
