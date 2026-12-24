@@ -11,12 +11,26 @@ class SleepRecordAdmin(admin.ModelAdmin):
         'end_at',
         'source',
     )
+# 수유 기록 관리자 설정
+class FeedingRecordAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'feed_id',
+        'child',
+        'start_at',
+        'end_at',
+        'method',
+        'protein_base',
+        'amount_ml',
+        'source',
+        'status',
+    )
 
 
 
 #수면 기록 등록
 admin.site.register(SleepRecord, SleepRecordAdmin)
 #수유 기록 등록
-admin.site.register(FeedingRecord)
+admin.site.register(FeedingRecord, FeedingRecordAdmin)
 #대소변 기록 등록
 admin.site.register(DiaperRecord)
