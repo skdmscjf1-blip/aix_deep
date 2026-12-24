@@ -767,3 +767,297 @@ def feeding_timer_state(request):
         }
 
         return JsonResponse(data, status=405)
+
+# 실시간 수유 최종 저장
+def feeding_timer_complete(request):
+
+    print('실시간 수유 최종 저장 함수 실행!')
+
+    if request.method == 'POST':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+
+        # 2. HTML에서 입력 데이터 가져오기
+        feed_id = request.POST.get('feed_id')
+
+        method = request.POST.get('method')
+
+        protein_base = request.POST.get('protein_base')
+
+        amount_ml = request.POST.get('amount_ml')
+
+        memo = request.POST.get('memo', '')
+
+
+        # 3. 수유 기록 번호 확인
+        try:
+
+            feed_id = int(feed_id)
+
+        except (ValueError, TypeError):
+
+            data = {
+                'success': False,
+                'message': '잘못된 수유 기록 번호입니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        if feed_id < 1 or feed_id > 9223372036854775807:
+
+            data = {
+                'success': False,
+                'message': '잘못된 수유 기록 번호입니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 4. 상세정보 입력 대기 중인 수유 기록 조회
+        feed = FeedingRecord.objects.filter(
+            feed_id=feed_id,
+            child=child,
+            source='timer',
+            status='pending'
+        ).first()
+
+
+        # 수유 기록이 존재하지 않는 경우
+        if feed is None:
+
+            data = {
+                'success': False,
+                'message': '저장할 수유 기록을 찾을 수 없습니다.'
+            }
+
+            return JsonResponse(data, status=404)
+
+
+        # 수유 종료시간 확인
+        if feed.end_at is None:
+
+            data = {
+                'success': False,
+                'message': '수유 종료시간이 없습니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        if feed.end_at <= feed.start_at or feed.end_at > timezone.now():
+
+            data = {
+                'success': False,
+                'message': '수유 시작시간과 종료시간을 확인해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 5. 수유 방법 확인
+        if method not in ['breast', 'formula']:
+
+            data = {
+                'success': False,
+                'message': '수유 방법을 선택해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 6. 분유 단백질 원료 확인
+        if method == 'breast':
+
+            protein_base = None
+
+        elif not protein_base:
+
+            protein_base = None
+
+        elif protein_base not in [
+            'cow',
+            'goat',
+            'soy',
+            'rice',
+            'amino',
+            'other',
+            'unknown'
+        ]:
+
+            data = {
+                'success': False,
+                'message': '올바른 단백질 원료를 선택해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 7. 수유량 확인
+        if not amount_ml:
+
+            amount_ml = None
+
+        else:
+
+            try:
+
+                amount_ml = int(amount_ml)
+
+                if amount_ml < 1 or amount_ml > 9223372036854775807:
+
+                    data = {
+                        'success': False,
+                        'message': '올바른 수유량을 입력해 주세요.'
+                    }
+
+                    return JsonResponse(data, status=400)
+
+            except ValueError:
+
+                data = {
+                    'success': False,
+                    'message': '수유량은 정수로 입력해 주세요.'
+                }
+
+                return JsonResponse(data, status=400)
+
+
+        # 8. 기존 수유 기록 수정
+        feed.method = method
+
+        feed.protein_base = protein_base
+
+        feed.amount_ml = amount_ml
+
+        feed.memo = memo
+
+        feed.status = 'completed'
+
+
+        # 9. DB에 수정된 내용 저장
+        feed.save()
+
+        print('실시간 수유 최종 DB 저장 완료!')
+
+
+        # 10. 저장 성공 응답
+        data = {
+            'success': True,
+            'feed_id': feed.feed_id,
+            'status': feed.status,
+            'message': '수유 기록을 저장했어요.'
+        }
+
+        return JsonResponse(data)
+
+
+    else:
+
+        data = {
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }
+
+        return JsonResponse(data, status=405)
+
+# 실시간 수유 기록 삭제
+def feeding_timer_discard(request):
+
+    print('실시간 수유 기록 삭제 함수 실행!')
+
+    if request.method == 'POST':
+
+        # [필수 보안 검사]
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+
+        # [핵심 기능]
+        # 2. HTML에서 수유 기록 번호 가져오기
+        feed_id = request.POST.get('feed_id')
+
+
+        # [필수 오류 방지]
+        # 3. 수유 기록 번호 정수 변환
+        try:
+
+            feed_id = int(feed_id)
+
+        except (ValueError, TypeError):
+
+            data = {
+                'success': False,
+                'message': '잘못된 수유 기록 번호입니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 수유 기록 번호 범위 확인
+        if feed_id < 1 or feed_id > 9223372036854775807:
+
+            data = {
+                'success': False,
+                'message': '잘못된 수유 기록 번호입니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # [핵심 기능 + 필수 보안 조건]
+        # 4. 삭제할 수유 기록 조회
+        feed = FeedingRecord.objects.filter(
+            feed_id=feed_id,
+            child=child,
+            source='timer',
+            status='pending'
+        ).first()
+
+
+        # [필수 오류 방지]
+        # 5. 삭제할 기록 존재 여부 확인
+        if feed is None:
+
+            data = {
+                'success': False,
+                'message': '삭제할 수유 기록을 찾을 수 없습니다.'
+            }
+
+            return JsonResponse(data, status=404)
+
+
+        # [핵심 기능]
+        # 6. 수유 기록 DB 삭제
+        feed.delete()
+
+        print('실시간 수유 기록 DB 삭제 완료!')
+
+
+        # [핵심 기능]
+        # 7. 삭제 성공 응답
+        data = {
+            'success': True,
+            'status': 'idle',
+            'message': '수유 기록을 삭제했어요.'
+        }
+
+        return JsonResponse(data)
+
+
+    else:
+
+        data = {
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }
+
+        return JsonResponse(data, status=405)
