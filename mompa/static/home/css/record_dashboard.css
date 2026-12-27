@@ -61,8 +61,8 @@
    4. 타이머 시간 표시
 ========================================== */
 
-.record-dashboard .sleep-live-clock,
-.record-dashboard .feed-live-clock {
+.record-dashboard #sleep-live .sleep-live-clock,
+.record-dashboard #feed-live .feed-live-clock {
     display: flex;
     flex-direction: column;
     justify-content: center;

@@ -209,8 +209,12 @@
     </div>
 </section>
 {% endif %}
-<section class="panel shortcuts{% if not has_child %} unavailable-shortcuts{% endif %}">
-    {% if not has_child %}
+<section class="panel shortcuts
+    {% if has_child %}
+        record-other-shortcuts
+    {% else %}
+        unavailable-shortcuts
+    {% endif %}">
     <a class="shortcut" href="#" 
         {% if has_child %} 
             data-sleep-open 
