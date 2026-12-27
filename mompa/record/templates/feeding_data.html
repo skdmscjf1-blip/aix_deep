@@ -434,13 +434,150 @@
     modal.querySelector('.feed-close').addEventListener('click',close);
     modal.querySelector('.feed-cancel').addEventListener('click',close);
     modal.addEventListener('close',()=>{clearInterval(refresh);closePicker();if(opener)opener.focus();});
-    byId('discard').addEventListener('click',()=>{
-        if(pending&&confirm('종료된 수유 타이머 기록을 삭제할까요?')){
-            const timer=getFeedingTimer();
-            if(timer&&timer.discardFeed(pending)){pending=null;close();}
-            else {alert('기록 상태가 변경되었어요. 입력창을 다시 열어 주세요.');close();}
+// =============================================
+// 실시간 수유 기록 삭제
+// =============================================
+
+$("#feed-discard").click(function() {
+
+    // 1. 저장 또는 삭제 중 중복 실행 방지
+    if (saving == true) {
+
+        return;
+
+    }
+
+    // 2. 삭제할 수유 기록이 존재하는지 확인
+    if (pending == null) {
+
+        alert("삭제할 수유 기록이 없습니다.");
+
+        return;
+
+    }
+
+    // 3. 사용자에게 삭제 여부 확인
+    if (confirm("종료된 수유 타이머 기록을 삭제할까요?") == false) {
+
+        return;
+
+    }
+
+    // 4. 서버로 전달할 데이터
+    let formData = {
+
+        feed_id: pending.feed_id,
+
+        csrfmiddlewaretoken:
+            $("#feed-form input[name='csrfmiddlewaretoken']").val()
+
+    };
+
+
+    // 5. 삭제 처리 중 상태로 변경
+    saving = true;
+
+
+    // 현재 사용 가능한 입력창과 버튼 가져오기
+    let controls = $(
+
+        "#feed-form button:enabled, " +
+        "#feed-form input:enabled, " +
+        "#feed-form textarea:enabled, " +
+        "#feed-modal .feed-close:enabled"
+
+    );
+
+
+    // 삭제 중 입력값 변경 및 중복 클릭 방지
+    controls.prop("disabled", true);
+
+    $("#feed-message").text("삭제 중입니다...");
+
+
+    // 6. AJAX를 이용한 삭제 요청
+    $.ajax({
+
+        url: "{% url 'record:feeding_timer_discard' %}",
+
+        type: "POST",
+
+        data: formData,
+
+        dataType: "json",
+
+
+        // 7. 서버 요청 성공
+        success: function(data) {
+
+            if (data.success == true) {
+
+                saved = true;
+
+                pending = null;
+
+                // 팝업 닫기
+                close();
+
+                // 서버의 수유 상태 다시 조회
+                window.mompaFeed.refreshState();
+
+                // 삭제 완료 안내
+                window.mompaRecordNotice.show(
+
+                    data.message,
+
+                    "수유 기록이 정상적으로 삭제되었습니다."
+
+                );
+
+            } else {
+
+                $("#feed-message").text(data.message);
+
+            }
+
+        },
+
+
+        // 8. 서버 요청 실패
+        error: function(xhr) {
+
+            if (xhr.responseJSON) {
+
+                $("#feed-message").text(
+                    xhr.responseJSON.message
+                );
+
+            } else {
+
+                $("#feed-message").text(
+                    "통신 오류입니다. 삭제 여부를 확인해 주세요."
+                );
+
+            }
+
+        },
+
+
+        // 9. AJAX 통신 완료
+        complete: function() {
+
+            saving = false;
+
+            controls.prop("disabled", false);
+
+            if (modal.open == true) {
+
+                calculate();
+
+            }
+
         }
+
     });
+
+});
     // 저장 중 ESC 키로 팝업 닫기 방지
 modal.addEventListener("cancel", function(event) {
 
