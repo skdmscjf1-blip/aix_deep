@@ -215,6 +215,8 @@
     {% else %}
         unavailable-shortcuts
     {% endif %}">
+        {% if not has_child %}
+
     <a class="shortcut" href="#" 
         {% if has_child %} 
             data-sleep-open 

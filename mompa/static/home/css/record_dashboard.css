@@ -285,3 +285,36 @@
     }
 
 }
+
+/* ==========================================
+   실시간 수면 버튼 색상
+========================================== */
+
+/* 수면 시작 */
+.record-dashboard #sleep-live-toggle {
+    background: #73549A;
+    color: #ffffff;
+}
+
+/* 수면 종료 */
+.record-dashboard #sleep-live[data-running="true"]
+#sleep-live-toggle {
+    background: #51366F;
+}
+
+
+/* ==========================================
+   실시간 수유 버튼 색상
+========================================== */
+
+/* 수유 시작 및 기록 완료 */
+.record-dashboard #feed-live-toggle {
+    background: #A26130;
+    color: #ffffff;
+}
+
+/* 수유 종료 */
+.record-dashboard #feed-live[data-running="true"]
+#feed-live-toggle {
+    background: #79431E;
+}
