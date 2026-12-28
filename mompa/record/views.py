@@ -1210,3 +1210,23 @@ def diaper_save(request):
         }
 
         return JsonResponse(data, status=405)
+#-----------------------------------------------------------------------------------------------
+#-----------------------------------------------------------------------------------------------
+# 행동기록 페이지
+def record_list(request):
+
+    # 화면 시연은 테스트 환경에서만 실행
+    if settings.SETTINGS_MODULE != 'mompa.settings_test' or not settings.DEBUG:
+
+        return JsonResponse({
+            'success': False,
+            'message': '테스트 환경에서만 사용 가능합니다.'
+        }, status=403)
+
+    context = {
+        'is_logged_in': True,
+        'has_child': True,
+        'show_sidebar': False,
+    }
+
+    return render(request, 'record/record_list.html', context)
