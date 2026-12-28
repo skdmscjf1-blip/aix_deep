@@ -14,7 +14,7 @@
         <div><h1>육아 기록</h1><p class="history-child">{{ child.name }} · 테스트 아이</p></div>
         <button type="button" class="history-btn primary history-open-add">＋ 기록 추가</button>
     </div>
-    <p class="history-demo-note">수면·수유·기저귀: 실제 테스트 DB 조회 · 추가·수정·삭제: 연결 예정</p>
+    <p class="history-demo-note">수면·수유·기저귀: 실제 테스트 DB 추가 및 조회 · 수정·삭제: 연결 예정</p>
 
     <!-- 2. 날짜 선택과 행동 요약 -->
     <section class="panel history-panel">
@@ -248,16 +248,15 @@
         </div>
     </dialog>
 
-    <!-- 6. 기록 추가 선택: 기존 입력 팝업과의 연결은 다음 단계 -->
+    <!-- 6. 기록 추가 선택: 기존 입력 팝업에 연결 -->
     <dialog class="history-dialog" id="history-add-dialog" aria-labelledby="history-add-heading">
         <div class="history-dialog-header"><h2 id="history-add-heading">육아 기록 추가</h2><button type="button" class="history-dialog-close" aria-label="닫기">×</button></div>
         <div class="history-add-grid">
-            <button type="button" class="history-add-option sleep" data-type="sleep"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span> 수면 기록</button>
-            <button type="button" class="history-add-option feed" data-type="feed"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span> 수유 기록</button>
-            <button type="button" class="history-add-option diaper" data-type="diaper"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span> 기저귀 기록</button>
+            <button type="button" class="history-add-option sleep" data-type="sleep" data-sleep-open><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span> 수면 기록</button>
+            <button type="button" class="history-add-option feed" data-type="feed" data-feed-open><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span> 수유 기록</button>
+            <button type="button" class="history-add-option diaper" data-type="diaper" data-diaper-open><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span> 기저귀 기록</button>
 
         </div>
-        <p class="history-status" id="history-add-message" role="status">기존 직접 입력 팝업은 다음 단계에서 연결합니다.</p>
     </dialog>
     <p class="history-status" id="history-status" role="status"></p>
 </section>
@@ -267,6 +266,14 @@
     {{ block.super }}
     <!-- 기존 메인페이지와 동일한 jQuery 연결 방식 -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- 기존 저장 완료 알림 및 직접 입력 팝업 재사용 (jQuery 연결 후 실행) -->
+    {% include "record_notice.html" %}
+    {% include "sleep_data.html" %}
+    {% include "feeding_data.html" %}
+    {% include "diaper_data.html" %}
+
+
     <script>
         $(function() {
             // 서버(Django)에서 전달한 오늘 날짜(한국 시간)
@@ -617,14 +624,17 @@
                 showRecords();
             });
 
-            // 추가 안내: 아직 DB 요청을 보내지 않습니다.
+            // 기록 추가 버튼을 누르면 행동 선택 팝업 열기
             $(".history-open-add").click(function() {
-                $("#history-add-message").text("기존 직접 입력 팝업은 다음 단계에서 연결합니다.");
                 document.getElementById("history-add-dialog").showModal();
             });
+
+            // 행동을 선택하면 선택 팝업을 먼저 닫습니다.
+            // 클릭 이벤트가 document로 전달되면 기존 data-*-open 코드가 입력 팝업을 엽니다.
             $(".history-add-option").click(function() {
-                $("#history-add-message").text($(this).text().trim() + " 팝업은 다음 단계에서 연결합니다.");
+                document.getElementById("history-add-dialog").close();
             });
+
             // 모든 팝업의 닫기/취소 공통 처리
             $(".history-dialog-close, .history-cancel").click(function() {
                 $(this).closest("dialog")[0].close();
