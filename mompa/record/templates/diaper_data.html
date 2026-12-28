@@ -22,7 +22,7 @@
         <button type="button" class="diaper-close" aria-label="닫기">×</button>
     </div>
 
-    <form id="diaper-form" method="post">
+    <form id="diaper-form" method="post" action="{% url 'record:diaper_save' %}">
         {% csrf_token %}
         <!-- 서버 연동 시 사용할 데이터. 화면 버튼을 클릭하면 값이 바뀝니다. -->
         <input type="hidden" name="diaper_type" id="diaper-type">
@@ -104,7 +104,7 @@
                 <button type="button" class="diaper-cancel">취소</button>
                 <button type="submit" class="diaper-save" disabled>저장하기</button>
             </div>
-            <p class="diaper-footnote">화면 시연용 · 아직 DB에 저장되지 않습니다.</p>
+            <p id="diaper-message" class="diaper-footnote" role="status" >테스트 아이의 기저귀 기록을 저장합니다.</p>
         </div>
     </form>
 </dialog>
@@ -132,6 +132,7 @@
     const pad = n => String(n).padStart(2, '0');
     const MINUTE = 60000, DAY = 1440 * MINUTE, KST = 9 * 60 * MINUTE;
     let opener = null, pickerOpener = null, month = null;
+    let saving = false;
 
     // 확정한 색상별 정보를 객체에 저장합니다.
     // JavaScript가 클릭한 색상에 맞추어 제목과 본문을 표시합니다.
@@ -208,6 +209,11 @@
 
     // 저장 전 입력값을 다시 검사합니다. 실제 DB 연동 시 서버 검사도 필요합니다.
     function validate(showMissing = false) {
+        //저장 중에는 입력 상태 변경 방지
+        if (saving == true) {
+            return false;
+        }
+
         let message = '';
         const validType = ['urine','stool','both'].includes(type.value);
         if (!allowed(date.value, time.value)) message = '현재 또는 과거의 날짜와 시간을 선택해 주세요.';
@@ -380,6 +386,8 @@
         if (modal.open) return;
         opener = trigger;
         form.reset();
+        // 저장 안내문구 초기화
+        $("diaper-message").text("테스트 아이의 기저귀 기록을 저장합니다.");
         renderTypeAndColor();
         setCurrentTime();
         modal.showModal();
@@ -423,7 +431,13 @@
     picker.addEventListener('cancel', event => { event.preventDefault(); closePicker(); });
     modal.querySelector('.diaper-close').addEventListener('click', closeModal);
     modal.querySelector('.diaper-cancel').addEventListener('click', closeModal);
-    modal.addEventListener('cancel', event => { event.preventDefault(); closeModal(); });
+    modal.addEventListener('cancel', function(event) {
+        event.preventDefault();
+        if (saving == true) {
+            return;
+        }
+        closeModal();
+    });
     modal.addEventListener('close', () => {
         closePicker();
         if (opener) opener.focus();
@@ -431,16 +445,137 @@
 
     // 화면 시연: 유효한 입력을 확인만 하고 서버에는 전송하지 않습니다.
     // 추후 실제 DB 연동 시 POST URL, 서버 유효성 검사, 아이 접근 권한을 연결합니다.
-    form.addEventListener('submit', event => {
+    // =============================================
+    // 기저귀 기록 저장
+    // =============================================
+
+    $("#diaper-form").on("submit", function(event) {
+
+        // 1. form 기본 전송 방지
         event.preventDefault();
-        if (!validate(true)) return;
-        if (!window.mompaRecordNotice) {
-            error.textContent = '공통 기록 안내를 연결해 주세요.';
-            error.hidden = false;
+
+
+        // 2. 저장 중 중복 실행 방지
+        if (saving == true) {
+
             return;
+
         }
-        closeModal();
-        window.mompaRecordNotice.show('기저귀 기록 입력을 확인했어요.', 'DB 미연동 · 화면 시연용');
+
+
+        // 3. 기존 입력값 검사
+        if (validate(true) == false) {
+
+            return;
+
+        }
+
+
+        // 4. form 입력 데이터 가져오기
+        let formData = $(this).serialize();
+
+
+        // 5. 저장 진행 상태로 변경
+        saving = true;
+
+
+        // 현재 활성화된 입력창 및 버튼 가져오기
+        let controls = $(
+
+            "#diaper-modal button:enabled, " +
+            "#diaper-form input:enabled"
+
+        );
+
+
+        // 저장 중 입력값 변경 방지
+        controls.prop("disabled", true);
+
+        $("#diaper-message").text("저장 중입니다...");
+
+
+        // 6. AJAX 실행
+        $.ajax({
+
+            // form의 action 주소 가져오기
+            url: $(this).attr("action"),
+
+            // POST 방식으로 서버에 요청
+            type: "POST",
+
+            // 서버에 전달할 데이터
+            data: formData,
+
+            // 서버로부터 받을 데이터 형식
+            dataType: "json",
+
+
+            // 7. 서버 요청 성공
+            success: function(data) {
+
+                if (data.success == true) {
+
+                    // 기저귀 기록 팝업 닫기
+                    closeModal();
+
+                    // 저장 성공 메시지 출력
+                    window.mompaRecordNotice.show(
+
+                        data.message,
+
+                        "기저귀 기록이 정상적으로 저장되었습니다."
+
+                    );
+
+                } else {
+
+                    $("#diaper-message").text(data.message);
+
+                }
+
+            },
+
+
+            // 8. 서버 요청 실패
+            error: function(xhr) {
+
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+
+                    $("#diaper-message").text(
+                        xhr.responseJSON.message
+                    );
+
+                } else {
+
+                    $("#diaper-message").text(
+                        "통신 오류입니다. 저장 여부를 확인해 주세요."
+                    );
+
+                }
+
+            },
+
+
+            // 9. AJAX 통신 완료
+            complete: function() {
+
+                // 저장 진행 상태 해제
+                saving = false;
+
+                // 기존 입력창 및 버튼 다시 활성화
+                controls.prop("disabled", false);
+
+                // 팝업이 아직 열려 있다면 입력값 다시 검사
+                if (modal.open == true) {
+
+                    validate();
+
+                }
+
+            }
+
+        });
+
     });
 })();
 </script>

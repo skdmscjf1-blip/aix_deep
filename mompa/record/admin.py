@@ -26,11 +26,21 @@ class FeedingRecordAdmin(admin.ModelAdmin):
         'status',
     )
 
+# 기저귀 기록 관리자 설정
+class DiaperRecordAdmin(admin.ModelAdmin):
+    list_display = (
+        'diaper_id',
+        'child',
+        'record_at',
+        'diaper_type',
+        'stool_color',
+    )
+
 
 
 #수면 기록 등록
 admin.site.register(SleepRecord, SleepRecordAdmin)
 #수유 기록 등록
 admin.site.register(FeedingRecord, FeedingRecordAdmin)
-#대소변 기록 등록
-admin.site.register(DiaperRecord)
+#기저귀 기록 등록
+admin.site.register(DiaperRecord, DiaperRecordAdmin)
