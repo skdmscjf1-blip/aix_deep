@@ -31,7 +31,10 @@ urlpatterns = [
     path('feeding_timer_complete/', views.feeding_timer_complete,name='feeding_timer_complete'),    #요청 방식 POST
     # 실시간 수유 기록 삭제
     path('feeding_timer_discard/', views.feeding_timer_discard,name='feeding_timer_discard'),       #요청 방식 POST
-
+#---------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------
+    # 기저귀 직접 입력 저장
+    path('diaper_save/', views.diaper_save, name='diaper_save'),
 ]
 
 

@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.conf import settings
 from datetime import datetime
 
-from record.models import SleepRecord,FeedingRecord
+from record.models import SleepRecord,FeedingRecord,DiaperRecord
 from testprofile.models import TestChild
 
 # 수면 기록 화면
@@ -1058,6 +1058,155 @@ def feeding_timer_discard(request):
         data = {
             'success': False,
             'message': '잘못된 요청입니다.'
+        }
+
+        return JsonResponse(data, status=405)
+# 기저귀 기록 저장
+def diaper_save(request):
+
+    print('기저귀 기록 저장 함수 실행!')
+
+    if request.method == 'POST':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+
+            return error
+
+
+        # 2. HTML에서 입력 데이터 가져오기
+        diaper_type = request.POST.get('diaper_type')
+
+        record_date = request.POST.get('record_date')
+
+        record_time = request.POST.get('record_time')
+
+        stool_color = request.POST.get('stool_color')
+
+
+        # 3. 배변 유형 확인
+        if diaper_type not in ['urine', 'stool', 'both']:
+
+            data = {
+                'success': False,
+                'message': '배변 유형을 선택해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 4. 대변 색상 확인
+        if not stool_color:
+
+            stool_color = None
+
+        elif stool_color not in [
+            'yellow', 'brown', 'green',
+            'black', 'red', 'white'
+        ]:
+
+            data = {
+                'success': False,
+                'message': '올바른 대변 색상을 선택해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 소변만 선택한 경우 대변 색상 입력 불가
+        if diaper_type == 'urine' and stool_color is not None:
+
+            data = {
+                'success': False,
+                'message': '소변 기록에는 대변 색상을 입력할 수 없습니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 5. 날짜와 시간 입력 여부 확인
+        if not record_date or not record_time:
+
+            data = {
+                'success': False,
+                'message': '기록 날짜와 시간을 입력해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 6. 날짜와 시간을 합쳐 datetime으로 변환
+        try:
+
+            record_at = datetime.strptime(
+                record_date + ' ' + record_time,
+                '%Y-%m-%d %H:%M'
+            )
+
+            record_at = timezone.make_aware(record_at)
+
+        except ValueError:
+
+            data = {
+                'success': False,
+                'message': '올바른 날짜와 시간을 입력해 주세요.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 7. 미래시간 입력 방지
+        if record_at > timezone.now():
+
+            data = {
+                'success': False,
+                'message': '미래 시간은 기록할 수 없습니다.'
+            }
+
+            return JsonResponse(data, status=400)
+
+
+        # 8. 기저귀 기록 DB 저장
+        diaper = DiaperRecord.objects.create(
+
+            child=child,
+
+            record_at=record_at,
+
+            diaper_type=diaper_type,
+
+            stool_color=stool_color
+
+        )
+
+
+        print('기저귀 기록 DB 저장 완료!')
+
+
+        # 9. 저장 성공 응답
+        data = {
+
+            'success': True,
+
+            'diaper_id': diaper.diaper_id,
+
+            'message': '기저귀 기록을 저장했어요.'
+
+        }
+
+        return JsonResponse(data)
+
+
+    else:
+
+        data = {
+
+            'success': False,
+
+            'message': '잘못된 요청입니다.'
+
         }
 
         return JsonResponse(data, status=405)
