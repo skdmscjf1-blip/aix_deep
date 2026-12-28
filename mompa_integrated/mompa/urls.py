@@ -24,6 +24,8 @@ urlpatterns = [
     path('member/', include('member.urls')),
     path('schedule/', include('schedule.urls')),
     path('family/', include('family.urls')),
+    # 행동기록 URL 추가
+    path('record/', include('record.urls')),
 ]
 
 

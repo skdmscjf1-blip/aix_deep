@@ -1,19 +1,37 @@
 from django.shortcuts import render
 from django.http import JsonResponse
 from django.utils import timezone
-from django.conf import settings
 from datetime import datetime
 
 from record.models import SleepRecord,FeedingRecord,DiaperRecord
-from testprofile.models import TestChild
-
-# 수면 기록 화면
+from member.models import Member
+from child.models import Child
 def sleep_data(request):
-    return render (request,'sleep_data.html')
 
-# 수유 기록 화면
+    child, error = timer_access(
+        request, use_session_child=True
+    )
+
+    if error is not None:
+        return error
+
+    context = {'child': child}
+
+    return render(request, 'sleep_data.html', context)
+
+
 def feeding_data(request):
-    return render (request,'feeding_data.html')
+
+    child, error = timer_access(
+        request, use_session_child=True
+    )
+
+    if error is not None:
+        return error
+
+    context = {'child': child}
+
+    return render(request, 'feeding_data.html', context)
 
 
 #---------------------------------------------------------------------------------------------------------------------------------------------
@@ -21,22 +39,14 @@ def feeding_data(request):
 # 수면 직접 입력 저장
 def sleep_save(request):
 
-    # 테스트 환경 확인
-    if settings.SETTINGS_MODULE != 'mompa.settings_test' or not settings.DEBUG:
-        return JsonResponse({
-            'success': False,
-            'message': '테스트 환경에서만 사용 가능합니다.'
-        }, status=403)
-
-    # 관리자 로그인 확인
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return JsonResponse({
-            'success': False,
-            'message': '관리자 로그인이 필요합니다.'
-        }, status=403)
 
     # POST 방식으로 요청을 받았을 경우
     if request.method == 'POST':
+        # 실제 로그인 회원 및 아이 접근 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
 
         # 1. HTML 데이터 가져오기
         start_date = request.POST.get('start_date')
@@ -86,21 +96,7 @@ def sleep_save(request):
                 'success': False,
                 'message': '미래 시간은 기록할 수 없습니다.'
             }, status=400)
-
-        # 4. 테스트 아이 조회
-        child = TestChild.objects.filter(
-            child_id=1,
-            member__email='parent1@example.com',
-            name='하루'
-        ).first()
-
-        if child is None:
-
-            return JsonResponse({
-                'success': False,
-                'message': '아이 정보를 찾을 수 없습니다.'
-            }, status=404)
-
+        
         # 5. 수면 기록 DB 저장
         SleepRecord.objects.create(
             child=child,
@@ -124,35 +120,84 @@ def sleep_save(request):
         }, status=405)
 
 # 실시간 수면 기록용 테스트 아이 확인
-def timer_access(request):
+# 실제 로그인 회원 및 아이 접근 권한 확인
+def timer_access(request, use_session_child=False):
 
-    # 테스트 환경 확인
-    if settings.SETTINGS_MODULE != 'mompa.settings_test' or not settings.DEBUG:
+    # 1. 로그인 회원 번호 가져오기
+    member_id = request.session.get('session_id')
+
+    if not member_id:
+
         return None, JsonResponse({
             'success': False,
-            'message': '테스트 환경에서만 사용 가능합니다.'
-        }, status=403)
+            'message': '로그인이 필요합니다.'
+        }, status=401)
 
-    # 관리자 로그인 확인
-    if not request.user.is_authenticated or not request.user.is_staff:
+
+    # 2. 실제 활성 회원 조회
+    member = Member.objects.filter(
+        member_id=member_id,
+        is_active=True
+    ).first()
+
+    if member is None:
+
         return None, JsonResponse({
             'success': False,
-            'message': '관리자 로그인이 필요합니다.'
-        }, status=403)
+            'message': '회원 정보를 확인해 주세요.'
+        }, status=401)
 
-    # 테스트 아이 조회
-    child = TestChild.objects.filter(
-        child_id=1,
-        member__email='parent1@example.com',
-        name='하루'
+
+    # 3. 요청한 아이 번호 가져오기
+    if request.method == 'POST':
+
+        child_id = request.POST.get('child_id')
+
+    else:
+
+        child_id = request.GET.get('child_id')
+
+        # 기록 조회 화면에서는 선택된 아이 사용 가능
+        if not child_id and use_session_child:
+
+            child_id = request.session.get('selected_child_id')
+
+
+    # 4. 아이 번호 검사
+    try:
+
+        child_id = int(child_id)
+
+    except (ValueError, TypeError):
+
+        return None, JsonResponse({
+            'success': False,
+            'message': '아이 정보를 확인해 주세요.'
+        }, status=400)
+
+    if child_id < 1 or child_id > 9223372036854775807:
+
+        return None, JsonResponse({
+            'success': False,
+            'message': '잘못된 아이 번호입니다.'
+        }, status=400)
+
+
+    # 5. 로그인 회원이 등록한 아이인지 확인
+    child = Child.objects.filter(
+        child_id=child_id,
+        member=member
     ).first()
 
     if child is None:
+
         return None, JsonResponse({
             'success': False,
-            'message': '아이 정보를 찾을 수 없습니다.'
+            'message': '접근할 수 없는 아이입니다.'
         }, status=404)
 
+
+    # 6. 아이 정보 반환
     return child, None
 
 # 실시간 수면 시작
@@ -1233,8 +1278,10 @@ def history_start_time(record):
 # 행동기록 페이지 - 수면·수유·기저귀 DB 조회
 def record_list(request):
 
-    # 1. 기존 테스트 아이 및 관리자 권한 확인
-    child, error = timer_access(request)
+    child, error = timer_access(
+    request,
+    use_session_child=True
+)
 
     if error is not None:
         return error
