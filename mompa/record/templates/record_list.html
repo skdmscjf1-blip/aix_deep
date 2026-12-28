@@ -63,128 +63,7 @@
         <!-- 4. views.py에서 전달한 실제 수면·수유·기저귀 DB 데이터 출력 -->
         <!-- 날짜 제목은 수면·수유 시작일 또는 기저귀 기록일입니다. 기간과 겹치는 수면은 전날 시작한 기록도 표시합니다. -->
         <div id="history-records">
-            {% for day, records in record_groups.items %}
-            <section class="history-day" data-date="{{ day }}">
-                <h3 class="history-day-heading">{{ day }}<span class="history-day-count"></span></h3>
-
-                {% for record in records %}
-                {% if record.record_type == "sleep" %}
-                <article class="history-item sleep"
-                        data-type="sleep"
-                        data-date="{{ day }}"
-                        data-sleep-id="{{ record.record_id }}"
-                        data-start-at="{{ record.start_at|date:'c' }}"
-                        data-end-at="{{ record.end_at|date:'c' }}">
-                    <button type="button" class="history-card-button"
-                            aria-expanded="false" aria-controls="history-sleep-{{ record.record_id }}">
-                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
-                        <span class="history-icon">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path>
-                            </svg>
-                        </span>
-                        <span class="history-info">
-                            <strong>수면 기록</strong>
-                            <small>{{ record.start_at|date:"m/d H:i" }} ~ {{ record.end_at|date:"m/d H:i" }} · {{ record.source }}</small>
-                        </span>
-                        <span class="history-amount">{{ record.duration_text }}</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-sleep-{{ record.record_id }}" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수면 시작</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
-                            <dl><dt>수면 종료</dt><dd>{{ record.end_at|date:"Y-m-d H:i:s" }}</dd></dl>
-                            <dl><dt>전체 수면시간</dt><dd>{{ record.duration_text }}</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>{{ record.source }}</dd></dl>
-                            <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
-                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
-                        </div>
-                    </div>
-                </article>
-                {% elif record.record_type == "feed" %}
-                <article class="history-item feed"
-                         data-type="feed"
-                         data-date="{{ day }}"
-                         data-feed-id="{{ record.record_id }}"
-                         data-start-at="{{ record.start_at|date:'c' }}"
-                         data-amount="{{ record.amount_value }}">
-                    <button type="button" class="history-card-button"
-                            aria-expanded="false" aria-controls="history-feed-{{ record.record_id }}">
-                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
-                        <span class="history-icon">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <g transform="rotate(40 12 12)">
-                                    <rect x="8" y="9" width="8" height="13" rx="2.6"></rect>
-                                    <rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect>
-                                    <path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path>
-                                </g>
-                            </svg>
-                        </span>
-                        <span class="history-info">
-                            <strong>수유 기록</strong>
-                            <small>{{ record.method }}{% if record.method == "분유" %} · {{ record.protein }}{% endif %} · {{ record.source }}</small>
-                        </span>
-                        <span class="history-amount">{{ record.amount_text }}</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-feed-{{ record.record_id }}" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수유 시작</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
-                            <dl><dt>수유 종료</dt><dd>{% if record.end_at %}{{ record.end_at|date:"Y-m-d H:i:s" }}{% else %}미입력{% endif %}</dd></dl>
-                            <dl><dt>수유 방법</dt><dd>{{ record.method }}</dd></dl>
-                            <dl><dt>단백질 원료</dt><dd>{{ record.protein }}</dd></dl>
-                            <dl><dt>수유량</dt><dd>{{ record.amount_text }}</dd></dl>
-                            <dl><dt>수유 지속시간</dt><dd>{{ record.duration_text }}</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>{{ record.source }}</dd></dl>
-                            <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
-                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
-                        </div>
-                    </div>
-                </article>
-                {% elif record.record_type == "diaper" %}
-                <article class="history-item diaper"
-                         data-type="diaper"
-                         data-date="{{ day }}"
-                         data-diaper-id="{{ record.record_id }}"
-                         data-diaper-type="{{ record.diaper_type }}"
-                         data-start-at="{{ record.start_at|date:'c' }}">
-                    <button type="button" class="history-card-button"
-                            aria-expanded="false" aria-controls="history-diaper-{{ record.record_id }}">
-                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
-                        <span class="history-icon">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path>
-                            </svg>
-                        </span>
-                        <span class="history-info">
-                            <strong>기저귀 기록</strong>
-                            <small>{{ record.diaper_type_text }}{% if record.diaper_type != "urine" %} · 대변 색상: {{ record.stool_color }}{% endif %}</small>
-                        </span>
-                        <span class="history-amount"></span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-diaper-{{ record.record_id }}" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>기록시간</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
-                            <dl><dt>배변 유형</dt><dd>{{ record.diaper_type_text }}</dd></dl>
-                            <dl><dt>대변 색상</dt><dd>{{ record.stool_color }}</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
-                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
-                        </div>
-                    </div>
-                </article>
-                {% endif %}
-                {% endfor %}
-            </section>
-            {% endfor %}
+            {% include "record_list_items.html" %}
         </div>
         <p class="history-note">수면 카드는 시작일과 전체 지속시간, 요약은 선택 기간 내 수면시간을 표시합니다. 수유량은 측정된 기록만 집계하며, 기저귀 시간은 보호자가 기록한 시각입니다.</p>
         <div class="history-empty" id="history-empty" hidden>
@@ -438,7 +317,7 @@
             });
 
             // 아코디언: 다른 상세 정보는 접고 선택한 카드 한 개만 펼칩니다.
-            $(".history-card-button").click(function() {
+            $("#history-records").on("click", ".history-card-button", function() {
                 let item = $(this).closest(".history-item");
                 let alreadyOpen = $(this).attr("aria-expanded") === "true";
                 $(".history-item").removeClass("open");
@@ -623,6 +502,59 @@
                 periodDialog.close();
                 showRecords();
             });
+
+            // 저장 성공 후 기록 목록만 GET 요청으로 가져옵니다.
+            // 여러 요청이 겹쳐도 마지막 요청의 결과만 화면에 적용합니다.
+            let refreshNumber = 0;
+
+            window.mompaHistoryRefresh = function() {
+
+                refreshNumber++;
+                let requestNumber = refreshNumber;
+
+                $("#history-status").text("기록 목록을 갱신하는 중입니다.");
+
+                $.ajax({
+
+                    url: "{% url 'record:record_list' %}",
+                    type: "GET",
+                    data: { partial: "1" },
+                    dataType: "html",
+                    cache: false,
+
+                    success: function(data) {
+
+                        if (requestNumber !== refreshNumber) return;
+
+                        // 전체 페이지나 다른 응답을 목록에 넣지 않도록 확인
+                        if (data.trim().indexOf("<!-- MOMPA_RECORD_ITEMS -->") !== 0) {
+
+                            $("#history-status").text("기록은 저장되었지만 목록 갱신에 실패했습니다. 새로고침해 주세요.");
+                            return;
+
+                        }
+
+                        // 새 목록으로 교체한 뒤 기존 합계 및 필터를 다시 계산
+                        $("#history-records").html(data);
+
+                        page = 1;
+                        showRecords();
+
+                        $("#history-status").text("");
+
+                    },
+
+                    error: function() {
+
+                        if (requestNumber !== refreshNumber) return;
+
+                        $("#history-status").text("기록은 저장되었지만 목록 갱신에 실패했습니다. 새로고침해 주세요.");
+
+                    }
+
+                });
+
+            };
 
             // 기록 추가 버튼을 누르면 행동 선택 팝업 열기
             $(".history-open-add").click(function() {

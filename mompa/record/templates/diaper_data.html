@@ -526,6 +526,11 @@
                         "기저귀 기록이 정상적으로 저장되었습니다."
 
                     );
+                    if (typeof window.mompaHistoryRefresh === "function") {
+
+                        window.mompaHistoryRefresh();
+
+                    }
 
                 } else {
 

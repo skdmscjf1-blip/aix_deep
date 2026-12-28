@@ -530,6 +530,10 @@ $("#feed-discard").click(function() {
                     "수유 기록이 정상적으로 삭제되었습니다."
 
                 );
+                if (typeof window.mompaHistoryRefresh === "function") {
+                    window.mompaHistoryRefresh();
+                }
+
 
             } else {
 

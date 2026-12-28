@@ -1374,5 +1374,15 @@ def record_list(request):
         'record_groups': record_groups
     }
 
+# AJAX로 기록 목록만 요청한 경우
+    if request.GET.get('partial') == '1':
+
+        return render(
+            request,
+            'record_list_items.html',
+            context
+        )
+
+    # 전체 행동기록 페이지 요청
     return render(request, 'record_list.html', context)
 

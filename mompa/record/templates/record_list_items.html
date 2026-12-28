@@ -1,0 +1,123 @@
+<!-- MOMPA_RECORD_ITEMS -->
+{% for day, records in record_groups.items %}
+            <section class="history-day" data-date="{{ day }}">
+                <h3 class="history-day-heading">{{ day }}<span class="history-day-count"></span></h3>
+
+                {% for record in records %}
+                {% if record.record_type == "sleep" %}
+                <article class="history-item sleep"
+                        data-type="sleep"
+                        data-date="{{ day }}"
+                        data-sleep-id="{{ record.record_id }}"
+                        data-start-at="{{ record.start_at|date:'c' }}"
+                        data-end-at="{{ record.end_at|date:'c' }}">
+                    <button type="button" class="history-card-button"
+                            aria-expanded="false" aria-controls="history-sleep-{{ record.record_id }}">
+                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
+                        <span class="history-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path>
+                            </svg>
+                        </span>
+                        <span class="history-info">
+                            <strong>수면 기록</strong>
+                            <small>{{ record.start_at|date:"m/d H:i" }} ~ {{ record.end_at|date:"m/d H:i" }} · {{ record.source }}</small>
+                        </span>
+                        <span class="history-amount">{{ record.duration_text }}</span>
+                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="history-detail" id="history-sleep-{{ record.record_id }}" hidden>
+                        <div class="history-detail-grid">
+                            <dl><dt>수면 시작</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>수면 종료</dt><dd>{{ record.end_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>전체 수면시간</dt><dd>{{ record.duration_text }}</dd></dl>
+                            <dl><dt>입력 방식</dt><dd>{{ record.source }}</dd></dl>
+                            <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
+                        </div>
+                        <div class="history-actions">
+                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                        </div>
+                    </div>
+                </article>
+                {% elif record.record_type == "feed" %}
+                <article class="history-item feed"
+                         data-type="feed"
+                         data-date="{{ day }}"
+                         data-feed-id="{{ record.record_id }}"
+                         data-start-at="{{ record.start_at|date:'c' }}"
+                         data-amount="{{ record.amount_value }}">
+                    <button type="button" class="history-card-button"
+                            aria-expanded="false" aria-controls="history-feed-{{ record.record_id }}">
+                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
+                        <span class="history-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <g transform="rotate(40 12 12)">
+                                    <rect x="8" y="9" width="8" height="13" rx="2.6"></rect>
+                                    <rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect>
+                                    <path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path>
+                                </g>
+                            </svg>
+                        </span>
+                        <span class="history-info">
+                            <strong>수유 기록</strong>
+                            <small>{{ record.method }}{% if record.method == "분유" %} · {{ record.protein }}{% endif %} · {{ record.source }}</small>
+                        </span>
+                        <span class="history-amount">{{ record.amount_text }}</span>
+                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="history-detail" id="history-feed-{{ record.record_id }}" hidden>
+                        <div class="history-detail-grid">
+                            <dl><dt>수유 시작</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>수유 종료</dt><dd>{% if record.end_at %}{{ record.end_at|date:"Y-m-d H:i:s" }}{% else %}미입력{% endif %}</dd></dl>
+                            <dl><dt>수유 방법</dt><dd>{{ record.method }}</dd></dl>
+                            <dl><dt>단백질 원료</dt><dd>{{ record.protein }}</dd></dl>
+                            <dl><dt>수유량</dt><dd>{{ record.amount_text }}</dd></dl>
+                            <dl><dt>수유 지속시간</dt><dd>{{ record.duration_text }}</dd></dl>
+                            <dl><dt>입력 방식</dt><dd>{{ record.source }}</dd></dl>
+                            <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
+                        </div>
+                        <div class="history-actions">
+                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                        </div>
+                    </div>
+                </article>
+                {% elif record.record_type == "diaper" %}
+                <article class="history-item diaper"
+                         data-type="diaper"
+                         data-date="{{ day }}"
+                         data-diaper-id="{{ record.record_id }}"
+                         data-diaper-type="{{ record.diaper_type }}"
+                         data-start-at="{{ record.start_at|date:'c' }}">
+                    <button type="button" class="history-card-button"
+                            aria-expanded="false" aria-controls="history-diaper-{{ record.record_id }}">
+                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
+                        <span class="history-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path>
+                            </svg>
+                        </span>
+                        <span class="history-info">
+                            <strong>기저귀 기록</strong>
+                            <small>{{ record.diaper_type_text }}{% if record.diaper_type != "urine" %} · 대변 색상: {{ record.stool_color }}{% endif %}</small>
+                        </span>
+                        <span class="history-amount"></span>
+                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="history-detail" id="history-diaper-{{ record.record_id }}" hidden>
+                        <div class="history-detail-grid">
+                            <dl><dt>기록시간</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>배변 유형</dt><dd>{{ record.diaper_type_text }}</dd></dl>
+                            <dl><dt>대변 색상</dt><dd>{{ record.stool_color }}</dd></dl>
+                        </div>
+                        <div class="history-actions">
+                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                        </div>
+                    </div>
+                </article>
+                {% endif %}
+                {% endfor %}
+            </section>
+            {% endfor %}

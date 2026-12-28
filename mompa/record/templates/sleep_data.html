@@ -562,6 +562,10 @@
                 } else {
                     alert(data.message);
                 }
+                if (typeof window.mompaHistoryRefresh === "function") {
+                window.mompaHistoryRefresh();
+                }
+
             }else{
                 message.textContent = data.message;
             }
