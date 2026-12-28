@@ -1212,7 +1212,6 @@ def diaper_save(request):
         return JsonResponse(data, status=405)
 #-----------------------------------------------------------------------------------------------
 #-----------------------------------------------------------------------------------------------
-# 행동기록 페이지
 # 수면/수유 지속시간을 같은 형식으로 표시하는 함수
 def history_duration_text(seconds):
     hours = seconds // 3600
@@ -1226,12 +1225,12 @@ def history_duration_text(seconds):
         return f'{hours}시간 {minutes}분'
 
 
-# 정렬 기준: 각 기록의 시작시간
+# 정렬 기준: 수면·수유 시작시간 또는 기저귀 기록시간
 def history_start_time(record):
     return record['start_at']
 
 
-# 행동기록 페이지 - 수면 및 수유 DB 조회
+# 행동기록 페이지 - 수면·수유·기저귀 DB 조회
 def record_list(request):
 
     # 1. 기존 테스트 아이 및 관리자 권한 확인
@@ -1319,10 +1318,42 @@ def record_list(request):
             'memo': feed.memo
         })
 
-    # 4. 수면과 수유를 합친 목록을 시작시간 최신순으로 정렬
+    # 4. 기저귀 기록 조회 (보호자가 관찰/입력한 시각 기준)
+    diaper_records = DiaperRecord.objects.filter(
+        child=child,
+        record_at__lte=now
+    ).order_by('-record_at', '-diaper_id')
+
+    for diaper in diaper_records:
+
+        if diaper.diaper_type not in ['urine', 'stool', 'both']:
+            continue
+
+        record_at = timezone.localtime(diaper.record_at)
+
+        # 소변만 기록한 경우 대변 색상은 해당 없음
+        if diaper.diaper_type == 'urine':
+            stool_color = '해당 없음'
+        else:
+            stool_color = diaper.get_stool_color_display() or '미입력'
+
+        records.append({
+            'record_type': 'diaper',
+            'record_id': diaper.diaper_id,
+
+            # 다른 행동과 함께 정렬하기 위해 공통 키에 기록시간을 저장
+            # DB의 record_at 컬럼을 변경하는 것은 아닙니다.
+            'start_at': record_at,
+
+            'diaper_type': diaper.diaper_type,
+            'diaper_type_text': diaper.get_diaper_type_display(),
+            'stool_color': stool_color
+        })
+
+    # 5. 세 행동을 합쳐 최신순으로 정렬
     records.sort(key=history_start_time, reverse=True)
 
-    # 5. 날짜별로 묶기
+    # 6. 날짜별로 묶기
     record_groups = {}
 
     for record in records:
@@ -1333,7 +1364,7 @@ def record_list(request):
 
         record_groups[day].append(record)
 
-    # 6. HTML에 전달
+    # 7. HTML에 전달
     context = {
         'is_logged_in': True,
         'has_child': True,
