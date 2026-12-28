@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'member',
     'schedule',
     'family',
+    'record',
 ]
 
 MIDDLEWARE = [
