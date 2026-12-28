@@ -1229,4 +1229,4 @@ def record_list(request):
         'show_sidebar': False,
     }
 
-    return render(request, 'record/record_list.html', context)
+    return render(request, 'record_list.html', context)
