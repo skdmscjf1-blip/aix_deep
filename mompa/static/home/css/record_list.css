@@ -64,7 +64,6 @@
         .history-page .history-add-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; }
         .history-page .history-add-option { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 4px; border: 0; border-radius: 10px; background: var(--bg); color: var(--ac); font-weight: 700; }
         .history-page .history-dialog label { display: block; font-weight: 600; margin-bottom: 7px; }
-        .history-page .history-dialog input[type=date] { display: block; width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; margin-bottom: 13px; background: white; color: var(--ink); }
         .history-page .history-dialog-message { color: #a33c32; font-size: 13px; margin-top: 8px; }
         .history-page .history-dialog .history-dialog-actions { display: flex; gap: 8px; margin-top: 20px; }
         .history-page .history-dialog .history-dialog-actions button { flex: 1; }
@@ -103,3 +102,135 @@
             .history-page .history-detail-grid { padding: 11px; gap: 10px; }
             .history-page .history-detail-grid dd { font-size: 13px; }
         }
+
+/* 날짜 선택: 수면 입력 달력과 같은 크기, 모서리, 버튼 구성.
+   행동기록은 MOMPA 공통 녹색을 적용합니다. */
+.history-page .history-dialog,
+.history-page #history-picker {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+}
+.history-page .history-date-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    margin-bottom: 13px;
+    padding: 10px 12px;
+    border: 1px solid #E0E4DB;
+    border-radius: 10px;
+    background: #fff;
+    color: #151715;
+    text-align: left;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.history-page .history-date-field svg {
+    width: 18px;
+    height: 18px;
+    color: var(--deep);
+    flex: none;
+}
+.history-page #history-picker {
+    width: 400px;
+    max-width: calc(100% - 24px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px;
+    border: 1px solid #DCE5D5;
+    border-radius: 16px;
+    background: #fff;
+    color: #151715;
+    font: inherit;
+    box-shadow: 0 16px 48px #27362026;
+}
+.history-page #history-picker::backdrop { background: rgba(25, 32, 20, .22); }
+.history-page .history-picker-head,
+.history-page .history-month-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.history-page #history-picker-title { color: var(--deep); font-size: 15px; font-weight: 700; }
+.history-page .history-month-row strong { font-size: 19px; font-weight: 700; }
+.history-page .history-picker-close,
+.history-page .history-month-nav {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #E0E4DB;
+    border-radius: 9px;
+    color: #60665E;
+    background: #fff;
+    cursor: pointer;
+}
+.history-page .history-picker-close svg,
+.history-page .history-month-nav svg { width: 17px; height: 17px; }
+.history-page .history-week,
+.history-page .history-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.history-page .history-week span { text-align: center; font-size: 12px; color: #60665E; padding: 5px 0 8px; }
+.history-page .history-day {
+    min-width: 0;
+    min-height: 38px;
+    padding: 4px 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: #fff;
+    color: #151715;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.history-page .history-day.history-other-month { color: #8C9189; }
+.history-page .history-day.history-calendar-today { border-color: #A7BC9B; color: var(--deep); font-weight: 650; }
+.history-page .history-day:hover { background: #F0F5EB; }
+.history-page .history-day[aria-pressed="true"] {
+    background: var(--deep);
+    color: #fff;
+    border-color: var(--deep);
+    font-weight: 700;
+}
+.history-page .history-day:disabled,
+.history-page .history-month-nav:disabled,
+.history-page .history-quick:disabled {
+    color: #BEC0BC;
+    background: #F8F8F6;
+    border-color: transparent;
+    cursor: not-allowed;
+    opacity: .72;
+}
+.history-page .history-picker-shortcuts {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #E8EEE3;
+}
+.history-page .history-quick {
+    min-height: 38px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #E9F0E1;
+    color: var(--deep);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+.history-page #history-picker button:focus-visible,
+.history-page .history-date-field:focus-visible { outline: 2px solid #83A676; outline-offset: 2px; }
+@media (max-width: 420px) {
+    .history-page #history-picker { padding: 12px; }
+    .history-page .history-day { min-height: 36px; }
+}
