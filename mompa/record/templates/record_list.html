@@ -14,7 +14,7 @@
         <div><h1>육아 기록</h1><p class="history-child">{{ child.name }} · 테스트 아이</p></div>
         <button type="button" class="history-btn primary history-open-add">＋ 기록 추가</button>
     </div>
-    <p class="history-demo-note">수면: 실제 테스트 DB 조회 · 수유·기저귀 및 추가·수정·삭제: 연결 예정</p>
+    <p class="history-demo-note">수면·수유: 실제 테스트 DB 조회 · 기저귀 및 추가·수정·삭제: 연결 예정</p>
 
     <!-- 2. 날짜 선택과 행동 요약 -->
     <section class="panel history-panel">
@@ -36,8 +36,8 @@
             </article>
             <article class="history-summary-card feed">
                 <div class="history-summary-label"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span> 수유</div>
-                <div class="history-metric" id="history-feed-total">연결 예정</div>
-                <div class="history-summary-sub">아직 DB 조회 미연결</div>
+                <div class="history-metric" id="history-feed-total">—</div>
+                <div class="history-summary-sub">측정량 합계<br><span id="history-feed-count">총 —회 · 측정 —회</span><br><span id="history-feed-average">평균 —</span></div>
             </article>
             <article class="history-summary-card diaper">
                 <div class="history-summary-label"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span> 기저귀</div>
@@ -56,27 +56,28 @@
         <div class="history-tabs" aria-label="행동 종류 선택">
             <button type="button" class="history-tab active" data-type="all" aria-pressed="true">전체 <span id="history-tab-all">—</span></button>
             <button type="button" class="history-tab" data-type="sleep" aria-pressed="false">수면 <span id="history-tab-sleep">—</span></button>
-            <button type="button" class="history-tab" data-type="feed" aria-pressed="false" disabled style="opacity:.55;cursor:not-allowed">수유 · 예정<span hidden id="history-tab-feed">—</span></button>
+            <button type="button" class="history-tab" data-type="feed" aria-pressed="false">수유 <span id="history-tab-feed">—</span></button>
             <button type="button" class="history-tab" data-type="diaper" aria-pressed="false" disabled style="opacity:.55;cursor:not-allowed">기저귀 · 예정<span hidden id="history-tab-diaper">—</span></button>
         </div>
 
-        <!-- 4. views.py에서 전달한 실제 수면 DB 데이터 출력 -->
-        <!-- 날짜 제목은 원래 수면 시작일입니다. 기간과 겹치는 수면은 전날 시작한 기록도 표시합니다. -->
+        <!-- 4. views.py에서 전달한 실제 수면·수유 DB 데이터 출력 -->
+        <!-- 날짜 제목은 원래 행동 시작일입니다. 기간과 겹치는 수면은 전날 시작한 기록도 표시합니다. -->
         <div id="history-records">
-            {% for day, sleeps in sleep_groups.items %}
+            {% for day, records in record_groups.items %}
             <section class="history-day" data-date="{{ day }}">
                 <h3 class="history-day-heading">{{ day }} · 시작일<span class="history-day-count"></span></h3>
 
-                {% for sleep in sleeps %}
+                {% for record in records %}
+                {% if record.record_type == "sleep" %}
                 <article class="history-item sleep"
                         data-type="sleep"
                         data-date="{{ day }}"
-                        data-sleep-id="{{ sleep.sleep_id }}"
-                        data-start-at="{{ sleep.start_at|date:'c' }}"
-                        data-end-at="{{ sleep.end_at|date:'c' }}">
+                        data-sleep-id="{{ record.record_id }}"
+                        data-start-at="{{ record.start_at|date:'c' }}"
+                        data-end-at="{{ record.end_at|date:'c' }}">
                     <button type="button" class="history-card-button"
-                            aria-expanded="false" aria-controls="history-sleep-{{ sleep.sleep_id }}">
-                        <span class="history-time">{{ sleep.start_at|date:"H:i" }}</span>
+                            aria-expanded="false" aria-controls="history-sleep-{{ record.record_id }}">
+                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
                         <span class="history-icon">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path>
@@ -84,18 +85,18 @@
                         </span>
                         <span class="history-info">
                             <strong>수면 기록</strong>
-                            <small>{{ sleep.start_at|date:"m/d H:i" }} ~ {{ sleep.end_at|date:"m/d H:i" }} · {{ sleep.source }}</small>
+                            <small>{{ record.start_at|date:"m/d H:i" }} ~ {{ record.end_at|date:"m/d H:i" }} · {{ record.source }}</small>
                         </span>
-                        <span class="history-amount">{{ sleep.duration_text }}</span>
+                        <span class="history-amount">{{ record.duration_text }}</span>
                         <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
                     </button>
-                    <div class="history-detail" id="history-sleep-{{ sleep.sleep_id }}" hidden>
+                    <div class="history-detail" id="history-sleep-{{ record.record_id }}" hidden>
                         <div class="history-detail-grid">
-                            <dl><dt>수면 시작</dt><dd>{{ sleep.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
-                            <dl><dt>수면 종료</dt><dd>{{ sleep.end_at|date:"Y-m-d H:i:s" }}</dd></dl>
-                            <dl><dt>전체 수면시간</dt><dd>{{ sleep.duration_text }}</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>{{ sleep.source }}</dd></dl>
-                            <dl><dt>메모</dt><dd>{% if sleep.memo %}{{ sleep.memo }}{% else %}없음{% endif %}</dd></dl>
+                            <dl><dt>수면 시작</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>수면 종료</dt><dd>{{ record.end_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>전체 수면시간</dt><dd>{{ record.duration_text }}</dd></dl>
+                            <dl><dt>입력 방식</dt><dd>{{ record.source }}</dd></dl>
+                            <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
                         </div>
                         <div class="history-actions">
                             <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
@@ -103,11 +104,55 @@
                         </div>
                     </div>
                 </article>
+                {% elif record.record_type == "feed" %}
+                <article class="history-item feed"
+                         data-type="feed"
+                         data-date="{{ day }}"
+                         data-feed-id="{{ record.record_id }}"
+                         data-start-at="{{ record.start_at|date:'c' }}"
+                         data-amount="{{ record.amount_value }}">
+                    <button type="button" class="history-card-button"
+                            aria-expanded="false" aria-controls="history-feed-{{ record.record_id }}">
+                        <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
+                        <span class="history-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <g transform="rotate(40 12 12)">
+                                    <rect x="8" y="9" width="8" height="13" rx="2.6"></rect>
+                                    <rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect>
+                                    <path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path>
+                                </g>
+                            </svg>
+                        </span>
+                        <span class="history-info">
+                            <strong>수유 기록</strong>
+                            <small>{{ record.method }}{% if record.method == "분유" %} · {{ record.protein }}{% endif %} · {{ record.source }}</small>
+                        </span>
+                        <span class="history-amount">{{ record.amount_text }}</span>
+                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="history-detail" id="history-feed-{{ record.record_id }}" hidden>
+                        <div class="history-detail-grid">
+                            <dl><dt>수유 시작</dt><dd>{{ record.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>수유 종료</dt><dd>{% if record.end_at %}{{ record.end_at|date:"Y-m-d H:i:s" }}{% else %}미입력{% endif %}</dd></dl>
+                            <dl><dt>수유 방법</dt><dd>{{ record.method }}</dd></dl>
+                            <dl><dt>단백질 원료</dt><dd>{{ record.protein }}</dd></dl>
+                            <dl><dt>수유량</dt><dd>{{ record.amount_text }}</dd></dl>
+                            <dl><dt>수유 지속시간</dt><dd>{{ record.duration_text }}</dd></dl>
+                            <dl><dt>입력 방식</dt><dd>{{ record.source }}</dd></dl>
+                            <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
+                        </div>
+                        <div class="history-actions">
+                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                        </div>
+                    </div>
+                </article>
+                {% endif %}
                 {% endfor %}
             </section>
             {% endfor %}
         </div>
-        <p class="history-note">수면 카드는 전체 지속시간을 보여주고, 위 요약은 선택 기간에 포함된 수면시간만 계산합니다.</p>
+        <p class="history-note">수면 카드는 전체 지속시간, 요약은 선택 기간 내 수면시간을 표시합니다. 수유량 합계와 평균은 측정된 기록만 계산합니다.</p>
         <div class="history-empty" id="history-empty" hidden>
             <span class="history-empty-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><rect x="9" y="2" width="6" height="4" rx="1"></rect><path d="M9 11h6m-6 4h6"></path></svg></span>
             <h3 id="history-empty-title">아직 등록된 기록이 없어요.</h3>
@@ -188,12 +233,14 @@
                 return value.toISOString().slice(0, 10);
             }
 
-            // 1. 서버가 보낸 수면 기록 중 선택 기간과 겹치는 기록을 찾습니다.
-            // 2. 시작~종료 시각 중 선택 기간에 포함된 부분만 요약에 더합니다.
+            // 1. 서버가 보낸 수면·수유 기록에서 선택 기간의 기록을 찾습니다.
+            // 2. 수면은 기간에 겹치는 시간, 수유는 시작일과 측정량을 계산합니다.
             // 3. 필터링한 결과를 10건씩 화면에 표시합니다.
             function showRecords() {
-                let count = 0;
+                let counts = { all: 0, sleep: 0, feed: 0 };
                 let sleepSeconds = 0;
+                let feedTotal = 0;
+                let measuredCount = 0;
                 let matched = [];
 
                 // 한국 시간 기준: 시작일 00:00 ~ 종료일 다음 날 00:00
@@ -206,35 +253,56 @@
                 $(".history-day").hide();
 
                 $(".history-item").each(function() {
-                    // DB에서 전달받은 수면 시작과 종료를 밀리초 단위로 변환
-                    let start = new Date($(this).attr("data-start-at")).getTime();
-                    let end = new Date($(this).attr("data-end-at")).getTime();
-                    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+                    let type = $(this).attr("data-type");
+                    let date = $(this).attr("data-date");
 
-                    // 기간 밖에 있는 수면은 포함하지 않습니다.
-                    if (!allDates && (start >= rangeEnd || end <= rangeStart)) return;
+                    if (type === "sleep") {
+                        // 수면은 자정을 넘길 수 있어 선택 기간과 겹치는 시간만 합산
+                        let start = new Date($(this).attr("data-start-at")).getTime();
+                        let end = new Date($(this).attr("data-end-at")).getTime();
 
-                    count += 1;
+                        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+                        if (!allDates && (start >= rangeEnd || end <= rangeStart)) return;
 
-                    if (allDates) {
-                        // 전체 기간일 경우 전체 지속시간
-                        sleepSeconds += (end - start) / 1000;
+                        if (allDates) {
+                            sleepSeconds += (end - start) / 1000;
+                        } else {
+                            let actualStart = Math.max(start, rangeStart);
+                            let actualEnd = Math.min(end, rangeEnd);
+                            sleepSeconds += (actualEnd - actualStart) / 1000;
+                        }
+
+                    } else if (type === "feed") {
+                        // 수유는 시작 날짜 기준, 종료시간이 없어도 조회
+                        if (!allDates && (date < startDate || date > endDate)) return;
+
+                        // 빈 문자열은 미측정: 횟수에는 포함하되 수유량 합계/평균에서 제외
+                        let amount = $(this).attr("data-amount");
+                        if (amount !== "") {
+                            feedTotal += Number(amount);
+                            measuredCount += 1;
+                        }
                     } else {
-                        // 예: 전날 22시~오늘 06시 중 오늘에는 6시간만 합산
-                        let actualStart = Math.max(start, rangeStart);
-                        let actualEnd = Math.min(end, rangeEnd);
-                        sleepSeconds += (actualEnd - actualStart) / 1000;
+                        return;
                     }
 
-                    if (selectedType === "all" || selectedType === "sleep") {
+                    counts.all += 1;
+                    counts[type] += 1;
+
+                    if (selectedType === "all" || selectedType === type) {
                         matched.push(this);
                     }
                 });
 
+                // 요약은 행동 필터와 관계없이 선택 날짜/기간 전체를 계산
                 $("#history-sleep-time").text(formatSeconds(sleepSeconds));
-                $("#history-sleep-count").text(count);
-                $("#history-tab-all").text(count);
-                $("#history-tab-sleep").text(count);
+                $("#history-sleep-count").text(counts.sleep);
+                $("#history-feed-total").text(counts.feed > 0 && measuredCount === 0 ? "미측정" : feedTotal + " mL");
+                $("#history-feed-count").text("총 " + counts.feed + "회 · 측정 " + measuredCount + "회");
+                $("#history-feed-average").text(measuredCount === 0 ? "평균 —" : "평균 " + Math.round(feedTotal / measuredCount) + " mL");
+                $("#history-tab-all").text(counts.all);
+                $("#history-tab-sleep").text(counts.sleep);
+                $("#history-tab-feed").text(counts.feed);
 
                 totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
                 if (page > totalPages) page = totalPages;
@@ -259,8 +327,8 @@
                 $("#history-page-next").prop("disabled", page === totalPages);
                 $("#history-pages").prop("hidden", matched.length === 0);
                 $("#history-empty").prop("hidden", matched.length !== 0);
-                $("#history-empty-title").text("선택한 기간의 완료된 수면 기록이 없어요.");
-                $("#history-empty-desc").text("다른 날짜를 선택하거나 진행 중인 수면 기록을 홈에서 완료해 주세요.");
+                $("#history-empty-title").text(counts.all > 0 ? "선택한 행동의 기록이 없어요." : "선택한 기간의 완료 기록이 없어요.");
+                $("#history-empty-desc").text(counts.all > 0 ? "다른 행동 또는 날짜를 선택해 보세요." : "다른 날짜를 선택하거나 홈에서 기록을 완료해 주세요.");
 
                 $("#history-date-label").text(allDates ? "전체 기간" : startDate === endDate ? startDate : startDate + " ~ " + endDate);
                 $("#history-summary-title").text(allDates || startDate !== endDate ? "선택 기간 요약" : "하루 요약");
@@ -360,4 +428,5 @@
         });
     </script>
 {% endblock extra_js %}
+
 
