@@ -1279,8 +1279,8 @@ def history_start_time(record):
 def record_list(request):
 
     child, error = timer_access(
-    request,
-    use_session_child=True
+        request,
+        use_session_child=True
 )
 
     if error is not None:
