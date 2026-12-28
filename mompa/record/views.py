@@ -1213,20 +1213,75 @@ def diaper_save(request):
 #-----------------------------------------------------------------------------------------------
 #-----------------------------------------------------------------------------------------------
 # 행동기록 페이지
+# 행동기록 페이지 - 수면 DB 조회
 def record_list(request):
 
-    # 화면 시연은 테스트 환경에서만 실행
-    if settings.SETTINGS_MODULE != 'mompa.settings_test' or not settings.DEBUG:
+    # 1. 기존 테스트 아이 및 관리자 권한 확인
+    child, error = timer_access(request)
 
-        return JsonResponse({
-            'success': False,
-            'message': '테스트 환경에서만 사용 가능합니다.'
-        }, status=403)
+    if error is not None:
+        return error
 
+
+    # 2. 현재 아이의 완료된 수면 기록 조회
+    sleep_records = SleepRecord.objects.filter(
+        child=child,
+        end_at__isnull=False,
+        end_at__lte=timezone.now()
+    ).order_by('-start_at', '-sleep_id')
+
+
+    # 3. 시작 날짜별로 수면 기록 정리
+    sleep_groups = {}
+
+    for sleep in sleep_records:
+
+        start_at = timezone.localtime(sleep.start_at)
+        end_at = timezone.localtime(sleep.end_at)
+
+        if end_at <= start_at:
+            continue
+
+        # 수면 지속시간 계산
+        seconds = int((end_at - start_at).total_seconds())
+
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+
+        if seconds < 60:
+            duration_text = f'{seconds}초'
+
+        elif hours == 0:
+            duration_text = f'{minutes}분'
+
+        else:
+            duration_text = f'{hours}시간 {minutes}분'
+
+
+        # 날짜별 기록 구분
+        day = start_at.strftime('%Y-%m-%d')
+
+        if day not in sleep_groups:
+            sleep_groups[day] = []
+
+        sleep_groups[day].append({
+            'sleep_id': sleep.sleep_id,
+            'start_at': start_at,
+            'end_at': end_at,
+            'duration_text': duration_text,
+            'source': sleep.get_source_display(),
+            'memo': sleep.memo
+        })
+
+
+    # 4. HTML에 데이터 전달
     context = {
         'is_logged_in': True,
         'has_child': True,
         'show_sidebar': False,
+        'child': child,
+        'today': timezone.localdate().strftime('%Y-%m-%d'),
+        'sleep_groups': sleep_groups
     }
 
     return render(request, 'record_list.html', context)

@@ -4,23 +4,23 @@
 
 {% block extra_css %}
     {{ block.super }}
-<link rel="stylesheet" href="{% static 'home/css/record_list.css' %}"
+<link rel="stylesheet" href="{% static 'home/css/record_list.css' %}">
 {% endblock extra_css %}
 
 {% block content %}
 <section class="history-page">
     <!-- 1. 페이지 제목 및 기존 입력 팝업으로 연결할 버튼 -->
     <div class="history-heading">
-        <div><h1>육아 기록</h1><p class="history-child">하루 · 테스트 아이</p></div>
+        <div><h1>육아 기록</h1><p class="history-child">{{ child.name }} · 테스트 아이</p></div>
         <button type="button" class="history-btn primary history-open-add">＋ 기록 추가</button>
     </div>
-    <p class="history-demo-note">화면 시연용 예시 데이터 · 기준일 2026-12-28 · 실제 DB와 연결되지 않았어요.</p>
+    <p class="history-demo-note">수면: 실제 테스트 DB 조회 · 수유·기저귀 및 추가·수정·삭제: 연결 예정</p>
 
     <!-- 2. 날짜 선택과 행동 요약 -->
     <section class="panel history-panel">
         <div class="history-date-bar">
             <button type="button" class="history-btn" id="history-prev" aria-label="이전 날짜">‹</button>
-            <strong id="history-date-label">2026.12.28 (월)</strong>
+            <strong id="history-date-label">{{ today }}</strong>
             <button type="button" class="history-btn" id="history-next" aria-label="다음 날짜" disabled>›</button>
             <button type="button" class="history-btn" id="history-calendar">달력</button>
             <span class="history-spacer"></span>
@@ -31,18 +31,18 @@
         <div class="history-summary-grid">
             <article class="history-summary-card sleep">
                 <div class="history-summary-label"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span> 수면</div>
-                <div class="history-metric" id="history-sleep-time">6시간</div>
-                <div class="history-summary-sub">총 <span id="history-sleep-count">2</span>회</div>
+                <div class="history-metric" id="history-sleep-time">—</div>
+                <div class="history-summary-sub">총 <span id="history-sleep-count">—</span>회</div>
             </article>
             <article class="history-summary-card feed">
                 <div class="history-summary-label"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span> 수유</div>
-                <div class="history-metric" id="history-feed-total">240 mL</div>
-                <div class="history-summary-sub"><span id="history-feed-count">총 3회 · 측정 2회</span><br><span id="history-feed-average">평균 120mL</span></div>
+                <div class="history-metric" id="history-feed-total">연결 예정</div>
+                <div class="history-summary-sub">아직 DB 조회 미연결</div>
             </article>
             <article class="history-summary-card diaper">
                 <div class="history-summary-label"><span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span> 기저귀</div>
-                <div class="history-metric" id="history-diaper-count">3회 교체</div>
-                <div class="history-summary-sub" id="history-diaper-detail">소변 3회 · 대변 1회</div>
+                <div class="history-metric" id="history-diaper-count">연결 예정</div>
+                <div class="history-summary-sub" >아직 DB 조회 미연결</div>
             </article>
         </div>
     </section>
@@ -51,296 +51,63 @@
     <section class="panel history-panel">
         <div class="history-list-heading">
             <h2>기록 목록</h2>
-            <span class="history-note" id="history-list-count" aria-live="polite">총 8건 · 최신순</span>
+            <span class="history-note" id="history-list-count" aria-live="polite">조회 중</span>
         </div>
         <div class="history-tabs" aria-label="행동 종류 선택">
-            <button type="button" class="history-tab active" data-type="all" aria-pressed="true">전체 <span id="history-tab-all">8</span></button>
-            <button type="button" class="history-tab" data-type="sleep" aria-pressed="false">수면 <span id="history-tab-sleep">2</span></button>
-            <button type="button" class="history-tab" data-type="feed" aria-pressed="false">수유 <span id="history-tab-feed">3</span></button>
-            <button type="button" class="history-tab" data-type="diaper" aria-pressed="false">기저귀 <span id="history-tab-diaper">3</span></button>
+            <button type="button" class="history-tab active" data-type="all" aria-pressed="true">전체 <span id="history-tab-all">—</span></button>
+            <button type="button" class="history-tab" data-type="sleep" aria-pressed="false">수면 <span id="history-tab-sleep">—</span></button>
+            <button type="button" class="history-tab" data-type="feed" aria-pressed="false" disabled style="opacity:.55;cursor:not-allowed">수유 · 예정<span hidden id="history-tab-feed">—</span></button>
+            <button type="button" class="history-tab" data-type="diaper" aria-pressed="false" disabled style="opacity:.55;cursor:not-allowed">기저귀 · 예정<span hidden id="history-tab-diaper">—</span></button>
         </div>
 
-        <!-- 4. 아래 12건은 HTML에서 동작을 확인하기 위한 예시 기록입니다.
-             다음 단계에는 Django의 context와 for문으로 실제 DB 기록을 출력합니다. -->
+        <!-- 4. views.py에서 전달한 실제 수면 DB 데이터 출력 -->
+        <!-- 날짜 제목은 원래 수면 시작일입니다. 기간과 겹치는 수면은 전날 시작한 기록도 표시합니다. -->
         <div id="history-records">
-            <section class="history-day" data-date="2026-12-28">
-                <h3 class="history-day-heading">12월 28일 월요일<span class="history-day-count"></span></h3>
+            {% for day, sleeps in sleep_groups.items %}
+            <section class="history-day" data-date="{{ day }}">
+                <h3 class="history-day-heading">{{ day }} · 시작일<span class="history-day-count"></span></h3>
 
-                <article class="history-item feed" data-type="feed" data-date="2026-12-28" data-minutes="0" data-amount="120" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-1">
-                        <span class="history-time">11:20</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span>
-                        <span class="history-info"><strong>수유 기록</strong><small>분유 · 우유 기반</small></span>
-                        <span class="history-amount">120 mL</span>
+                {% for sleep in sleeps %}
+                <article class="history-item sleep"
+                        data-type="sleep"
+                        data-date="{{ day }}"
+                        data-sleep-id="{{ sleep.sleep_id }}"
+                        data-start-at="{{ sleep.start_at|date:'c' }}"
+                        data-end-at="{{ sleep.end_at|date:'c' }}">
+                    <button type="button" class="history-card-button"
+                            aria-expanded="false" aria-controls="history-sleep-{{ sleep.sleep_id }}">
+                        <span class="history-time">{{ sleep.start_at|date:"H:i" }}</span>
+                        <span class="history-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path>
+                            </svg>
+                        </span>
+                        <span class="history-info">
+                            <strong>수면 기록</strong>
+                            <small>{{ sleep.start_at|date:"m/d H:i" }} ~ {{ sleep.end_at|date:"m/d H:i" }} · {{ sleep.source }}</small>
+                        </span>
+                        <span class="history-amount">{{ sleep.duration_text }}</span>
                         <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
                     </button>
-                    <div class="history-detail" id="history-detail-1" hidden>
+                    <div class="history-detail" id="history-sleep-{{ sleep.sleep_id }}" hidden>
                         <div class="history-detail-grid">
-                            <dl><dt>수유 시작</dt><dd>2026-12-28 11:20</dd></dl>
-                            <dl><dt>수유 방법</dt><dd>분유</dd></dl>
-                            <dl><dt>단백질 원료</dt><dd>우유 기반</dd></dl>
-                            <dl><dt>수유량</dt><dd>120 mL</dd></dl>
-                            <dl><dt>수유 종료</dt><dd>미입력</dd></dl>
-                            <dl><dt>수유 지속시간</dt><dd>미입력</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>직접 입력</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
+                            <dl><dt>수면 시작</dt><dd>{{ sleep.start_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>수면 종료</dt><dd>{{ sleep.end_at|date:"Y-m-d H:i:s" }}</dd></dl>
+                            <dl><dt>전체 수면시간</dt><dd>{{ sleep.duration_text }}</dd></dl>
+                            <dl><dt>입력 방식</dt><dd>{{ sleep.source }}</dd></dl>
+                            <dl><dt>메모</dt><dd>{% if sleep.memo %}{{ sleep.memo }}{% else %}없음{% endif %}</dd></dl>
                         </div>
                         <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
+                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
                         </div>
                     </div>
                 </article>
-                <article class="history-item diaper" data-type="diaper" data-date="2026-12-28" data-minutes="0" data-amount="" data-urine="1" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-2">
-                        <span class="history-time">11:10</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span>
-                        <span class="history-info"><strong>기저귀 기록</strong><small>소변</small></span>
-                        <span class="history-amount"></span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-2" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>기록 시간</dt><dd>2026-12-28 11:10</dd></dl>
-                            <dl><dt>배변 유형</dt><dd>소변</dd></dl>
-                            <dl><dt>대변 색상</dt><dd>해당 없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item sleep" data-type="sleep" data-date="2026-12-28" data-minutes="120" data-amount="" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-3">
-                        <span class="history-time">09:00</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span>
-                        <span class="history-info"><strong>수면 기록</strong><small>09:00 ~ 11:00</small></span>
-                        <span class="history-amount">2시간</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-3" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수면 시작</dt><dd>2026-12-28 09:00</dd></dl>
-                            <dl><dt>수면 종료</dt><dd>2026-12-28 11:00</dd></dl>
-                            <dl><dt>수면시간</dt><dd>2시간</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>실시간</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item feed" data-type="feed" data-date="2026-12-28" data-minutes="0" data-amount="" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-4">
-                        <span class="history-time">08:30</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span>
-                        <span class="history-info"><strong>수유 기록</strong><small>모유</small></span>
-                        <span class="history-amount">미측정</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-4" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수유 시작</dt><dd>2026-12-28 08:30</dd></dl>
-                            <dl><dt>수유 방법</dt><dd>모유</dd></dl>
-                            <dl><dt>단백질 원료</dt><dd>해당 없음</dd></dl>
-                            <dl><dt>수유량</dt><dd>미측정</dd></dl>
-                            <dl><dt>수유 종료</dt><dd>미입력</dd></dl>
-                            <dl><dt>수유 지속시간</dt><dd>미입력</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>직접 입력</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item diaper" data-type="diaper" data-date="2026-12-28" data-minutes="0" data-amount="" data-urine="1" data-stool="1">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-5">
-                        <span class="history-time">08:00</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span>
-                        <span class="history-info"><strong>기저귀 기록</strong><small>소변+대변 · 노란색</small></span>
-                        <span class="history-amount"></span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-5" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>기록 시간</dt><dd>2026-12-28 08:00</dd></dl>
-                            <dl><dt>배변 유형</dt><dd>소변+대변</dd></dl>
-                            <dl><dt>대변 색상</dt><dd>노란색</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item feed" data-type="feed" data-date="2026-12-28" data-minutes="0" data-amount="120" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-6">
-                        <span class="history-time">04:20</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span>
-                        <span class="history-info"><strong>수유 기록</strong><small>분유 · 산양유 기반</small></span>
-                        <span class="history-amount">120 mL</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-6" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수유 시작</dt><dd>2026-12-28 04:20</dd></dl>
-                            <dl><dt>수유 방법</dt><dd>분유</dd></dl>
-                            <dl><dt>단백질 원료</dt><dd>산양유 기반</dd></dl>
-                            <dl><dt>수유량</dt><dd>120 mL</dd></dl>
-                            <dl><dt>수유 종료</dt><dd>2026-12-28 04:32</dd></dl>
-                            <dl><dt>수유 지속시간</dt><dd>12분</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>실시간</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item diaper" data-type="diaper" data-date="2026-12-28" data-minutes="0" data-amount="" data-urine="1" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-7">
-                        <span class="history-time">04:15</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span>
-                        <span class="history-info"><strong>기저귀 기록</strong><small>소변</small></span>
-                        <span class="history-amount"></span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-7" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>기록 시간</dt><dd>2026-12-28 04:15</dd></dl>
-                            <dl><dt>배변 유형</dt><dd>소변</dd></dl>
-                            <dl><dt>대변 색상</dt><dd>해당 없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item sleep" data-type="sleep" data-date="2026-12-28" data-minutes="240" data-amount="" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-8">
-                        <span class="history-time">00:00</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span>
-                        <span class="history-info"><strong>수면 기록</strong><small>00:00 ~ 04:00</small></span>
-                        <span class="history-amount">4시간</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-8" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수면 시작</dt><dd>2026-12-28 00:00</dd></dl>
-                            <dl><dt>수면 종료</dt><dd>2026-12-28 04:00</dd></dl>
-                            <dl><dt>수면시간</dt><dd>4시간</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>직접 입력</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
+                {% endfor %}
             </section>
-            <section class="history-day" data-date="2026-12-27">
-                <h3 class="history-day-heading">12월 27일 일요일<span class="history-day-count"></span></h3>
-
-                <article class="history-item sleep" data-type="sleep" data-date="2026-12-27" data-minutes="120" data-amount="" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-9">
-                        <span class="history-time">21:30</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span>
-                        <span class="history-info"><strong>수면 기록</strong><small>21:30 ~ 23:30</small></span>
-                        <span class="history-amount">2시간</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-9" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수면 시작</dt><dd>2026-12-27 21:30</dd></dl>
-                            <dl><dt>수면 종료</dt><dd>2026-12-27 23:30</dd></dl>
-                            <dl><dt>수면시간</dt><dd>2시간</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>직접 입력</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item feed" data-type="feed" data-date="2026-12-27" data-minutes="0" data-amount="150" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-10">
-                        <span class="history-time">20:30</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="8" y="9" width="8" height="13" rx="2.6"></rect><rect x="7.4" y="6.9" width="9.2" height="2.4" rx=".8"></rect><path d="M9.4 6.9V5.1Q9.4 4.3 10.6 3.8V2.7a1.4 1.4 0 0 1 2.8 0v1.1q1.2.5 1.2 1.3v1.8M8.2 13h3.4m-3.4 3.5h3.4"></path></g></svg></span>
-                        <span class="history-info"><strong>수유 기록</strong><small>분유 · 우유 기반</small></span>
-                        <span class="history-amount">150 mL</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-10" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수유 시작</dt><dd>2026-12-27 20:30</dd></dl>
-                            <dl><dt>수유 방법</dt><dd>분유</dd></dl>
-                            <dl><dt>단백질 원료</dt><dd>우유 기반</dd></dl>
-                            <dl><dt>수유량</dt><dd>150 mL</dd></dl>
-                            <dl><dt>수유 종료</dt><dd>미입력</dd></dl>
-                            <dl><dt>수유 지속시간</dt><dd>미입력</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>직접 입력</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item diaper" data-type="diaper" data-date="2026-12-27" data-minutes="0" data-amount="" data-urine="1" data-stool="1">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-11">
-                        <span class="history-time">20:00</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v5.5a9 9 0 1 1-18 0V6a1 1 0 0 1 1-1Zm0 4h4m8 0h4M4 13c3.3 0 6 3 6 7.3M20 13c-3.3 0-6 3-6 7.3"></path></svg></span>
-                        <span class="history-info"><strong>기저귀 기록</strong><small>소변+대변 · 갈색</small></span>
-                        <span class="history-amount"></span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-11" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>기록 시간</dt><dd>2026-12-27 20:00</dd></dl>
-                            <dl><dt>배변 유형</dt><dd>소변+대변</dd></dl>
-                            <dl><dt>대변 색상</dt><dd>갈색</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-                <article class="history-item sleep" data-type="sleep" data-date="2026-12-27" data-minutes="90" data-amount="" data-urine="0" data-stool="0">
-                    <button type="button" class="history-card-button" aria-expanded="false" aria-controls="history-detail-12">
-                        <span class="history-time">15:00</span>
-                        <span class="history-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.4A9 9 0 0 1 9.6 3.1 9.2 9.2 0 1 0 20.9 14.4Z"></path></svg></span>
-                        <span class="history-info"><strong>수면 기록</strong><small>15:00 ~ 16:30</small></span>
-                        <span class="history-amount">1시간 30분</span>
-                        <svg class="history-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="history-detail" id="history-detail-12" hidden>
-                        <div class="history-detail-grid">
-                            <dl><dt>수면 시작</dt><dd>2026-12-27 15:00</dd></dl>
-                            <dl><dt>수면 종료</dt><dd>2026-12-27 16:30</dd></dl>
-                            <dl><dt>수면시간</dt><dd>1시간 30분</dd></dl>
-                            <dl><dt>입력 방식</dt><dd>실시간</dd></dl>
-                            <dl><dt>메모</dt><dd>없음</dd></dl>
-                        </div>
-                        <div class="history-actions">
-                            <button type="button" class="history-btn history-edit">수정하기</button>
-                            <button type="button" class="history-btn danger history-delete">삭제하기</button>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
+            {% endfor %}
         </div>
+        <p class="history-note">수면 카드는 전체 지속시간을 보여주고, 위 요약은 선택 기간에 포함된 수면시간만 계산합니다.</p>
         <div class="history-empty" id="history-empty" hidden>
             <span class="history-empty-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><rect x="9" y="2" width="6" height="4" rx="1"></rect><path d="M9 11h6m-6 4h6"></path></svg></span>
             <h3 id="history-empty-title">아직 등록된 기록이 없어요.</h3>
@@ -359,10 +126,10 @@
         <div class="history-dialog-header"><h2 id="history-date-heading">날짜 선택</h2><button type="button" class="history-dialog-close" aria-label="닫기">×</button></div>
         <form id="history-date-form">
             <label for="history-date-start">시작 날짜</label>
-            <input type="date" id="history-date-start" max="2026-12-28" required>
+            <input type="date" id="history-date-start" max="{{ today }}" required>
             <div id="history-end-wrap" hidden>
                 <label for="history-date-end">종료 날짜</label>
-                <input type="date" id="history-date-end" max="2026-12-28">
+                <input type="date" id="history-date-end" max="{{ today }}">
             </div>
             <p class="history-dialog-message" id="history-date-error" role="alert"></p>
             <div class="history-dialog-actions">
@@ -372,7 +139,7 @@
         </form>
     </dialog>
 
-    <!-- 6. 기록 추가, 수정 안내, 삭제 확인: 실제 DB 저장은 다음 단계 -->
+    <!-- 6. 기록 추가 선택: 기존 입력 팝업과의 연결은 다음 단계 -->
     <dialog class="history-dialog" id="history-add-dialog" aria-labelledby="history-add-heading">
         <div class="history-dialog-header"><h2 id="history-add-heading">육아 기록 추가</h2><button type="button" class="history-dialog-close" aria-label="닫기">×</button></div>
         <div class="history-add-grid">
@@ -382,18 +149,6 @@
 
         </div>
         <p class="history-status" id="history-add-message" role="status">기존 직접 입력 팝업은 다음 단계에서 연결합니다.</p>
-    </dialog>
-    <dialog class="history-dialog" id="history-edit-dialog" aria-labelledby="history-edit-heading">
-        <div class="history-dialog-header"><h2 id="history-edit-heading">기록 수정</h2><button type="button" class="history-dialog-close" aria-label="닫기">×</button></div>
-        <p id="history-edit-target"></p>
-        <p class="history-note">다음 단계에서 해당 기록의 기존 입력 팝업을 열고 저장된 값을 채웁니다. 지금은 시연 화면입니다.</p>
-        <div class="history-dialog-actions"><button type="button" class="history-btn history-cancel">닫기</button></div>
-    </dialog>
-    <dialog class="history-dialog" id="history-delete-dialog" aria-labelledby="history-delete-heading">
-        <div class="history-dialog-header"><h2 id="history-delete-heading">기록을 삭제할까요?</h2><button type="button" class="history-dialog-close" aria-label="닫기">×</button></div>
-        <p id="history-delete-target"></p>
-        <p class="history-note">예시 화면의 기록만 삭제합니다. 실제 DB에는 영향을 주지 않으며 새로고침하면 복구됩니다.</p>
-        <div class="history-dialog-actions"><button type="button" class="history-btn history-cancel">취소</button><button type="button" class="history-btn danger-fill" id="history-confirm-delete">삭제하기 (시연)</button></div>
     </dialog>
     <p class="history-status" id="history-status" role="status"></p>
 </section>
@@ -405,44 +160,45 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script>
         $(function() {
-            // 화면 시연 기준일. 실제 DB 연결 단계에서 서버의 한국 날짜로 교체합니다.
-            let demoToday = "2026-12-28";
-            let startDate = demoToday;
-            let endDate = demoToday;
+            // 서버(Django)에서 전달한 오늘 날짜(한국 시간)
+            let today = "{{ today }}";
+            let startDate = today;
+            let endDate = today;
             let selectedType = "all";
             let page = 1;
             let pageSize = 10;
             let totalPages = 1;
             let periodMode = false;
             let allDates = false;
-            let deleteTarget = null;
 
-            // 분을 시간/분으로 바꿔서 보여줍니다.
-            function formatMinutes(minutes) {
-                let hours = Math.floor(minutes / 60);
-                let rest = minutes % 60;
-                return hours + "시간" + (rest > 0 ? " " + rest + "분" : "");
+            // 실제 수면 시간을 시간/분/초 단위로 표시합니다.
+            function formatSeconds(totalSeconds) {
+                let seconds = Math.floor(totalSeconds);
+                if (seconds < 60) return seconds + "초";
+                let hours = Math.floor(seconds / 3600);
+                let minutes = Math.floor((seconds % 3600) / 60);
+                if (hours === 0) return minutes + "분";
+                return hours + "시간" + (minutes > 0 ? " " + minutes + "분" : "");
             }
 
-            // 예시 화면의 날짜를 하루 이동합니다. UTC 날짜 연산으로 브라우저 시간대 차이를 피합니다.
+            // 선택 날짜를 하루 이동합니다. UTC 날짜 연산으로 브라우저 시간대 차이를 피합니다.
             function moveDate(date, days) {
                 let value = new Date(date + "T00:00:00Z");
                 value.setUTCDate(value.getUTCDate() + days);
                 return value.toISOString().slice(0, 10);
             }
 
-            // 1. 선택된 날짜/기간의 예시 기록을 찾습니다.
-            // 2. 행동 종류에 관계없이 기간 요약을 계산합니다.
-            // 3. 행동 필터와 10건씩 페이지 나누기를 적용합니다.
-            // 실제 DB 연결 후에는 이 예시 집계를 서버의 조회/집계로 바꿉니다.
+            // 1. 서버가 보낸 수면 기록 중 선택 기간과 겹치는 기록을 찾습니다.
+            // 2. 시작~종료 시각 중 선택 기간에 포함된 부분만 요약에 더합니다.
+            // 3. 필터링한 결과를 10건씩 화면에 표시합니다.
             function showRecords() {
-                let counts = { all: 0, sleep: 0, feed: 0, diaper: 0 };
-                let sleepMinutes = 0;
-                let feedTotal = 0;
-                let measured = 0;
-                let urine = 0;
-                let stool = 0;
+                let count = 0;
+                let sleepSeconds = 0;
                 let matched = [];
+
+                // 한국 시간 기준: 시작일 00:00 ~ 종료일 다음 날 00:00
+                let rangeStart = new Date(startDate + "T00:00:00+09:00").getTime();
+                let rangeEnd = new Date(moveDate(endDate, 1) + "T00:00:00+09:00").getTime();
 
                 $(".history-item").hide().removeClass("open");
                 $(".history-card-button").attr("aria-expanded", "false");
@@ -450,46 +206,35 @@
                 $(".history-day").hide();
 
                 $(".history-item").each(function() {
-                    let date = $(this).attr("data-date");
-                    let type = $(this).attr("data-type");
+                    // DB에서 전달받은 수면 시작과 종료를 밀리초 단위로 변환
+                    let start = new Date($(this).attr("data-start-at")).getTime();
+                    let end = new Date($(this).attr("data-end-at")).getTime();
+                    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
 
-                    if (!allDates && (date < startDate || date > endDate)) {
-                        return;
+                    // 기간 밖에 있는 수면은 포함하지 않습니다.
+                    if (!allDates && (start >= rangeEnd || end <= rangeStart)) return;
+
+                    count += 1;
+
+                    if (allDates) {
+                        // 전체 기간일 경우 전체 지속시간
+                        sleepSeconds += (end - start) / 1000;
+                    } else {
+                        // 예: 전날 22시~오늘 06시 중 오늘에는 6시간만 합산
+                        let actualStart = Math.max(start, rangeStart);
+                        let actualEnd = Math.min(end, rangeEnd);
+                        sleepSeconds += (actualEnd - actualStart) / 1000;
                     }
 
-                    counts.all += 1;
-                    counts[type] += 1;
-
-                    if (type === "sleep") {
-                        sleepMinutes += Number($(this).attr("data-minutes"));
-                    } else if (type === "feed") {
-                        let amount = $(this).attr("data-amount");
-                        // 미측정은 0mL로 계산하지 않습니다.
-                        if (amount !== "") {
-                            feedTotal += Number(amount);
-                            measured += 1;
-                        }
-                    } else if (type === "diaper") {
-                        urine += Number($(this).attr("data-urine"));
-                        stool += Number($(this).attr("data-stool"));
-                    }
-
-                    if (selectedType === "all" || selectedType === type) {
+                    if (selectedType === "all" || selectedType === "sleep") {
                         matched.push(this);
                     }
                 });
 
-                $("#history-sleep-time").text(formatMinutes(sleepMinutes));
-                $("#history-sleep-count").text(counts.sleep);
-                $("#history-feed-total").text(counts.feed > 0 && measured === 0 ? "미측정" : feedTotal + " mL");
-                $("#history-feed-count").text("총 " + counts.feed + "회 · 측정 " + measured + "회");
-                $("#history-feed-average").text(measured > 0 ? "평균 " + Math.round(feedTotal / measured) + "mL" : "평균 —");
-                $("#history-diaper-count").text(counts.diaper + "회 교체");
-                $("#history-diaper-detail").text("소변 " + urine + "회 · 대변 " + stool + "회");
-                $("#history-tab-all").text(counts.all);
-                $("#history-tab-sleep").text(counts.sleep);
-                $("#history-tab-feed").text(counts.feed);
-                $("#history-tab-diaper").text(counts.diaper);
+                $("#history-sleep-time").text(formatSeconds(sleepSeconds));
+                $("#history-sleep-count").text(count);
+                $("#history-tab-all").text(count);
+                $("#history-tab-sleep").text(count);
 
                 totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
                 if (page > totalPages) page = totalPages;
@@ -514,14 +259,14 @@
                 $("#history-page-next").prop("disabled", page === totalPages);
                 $("#history-pages").prop("hidden", matched.length === 0);
                 $("#history-empty").prop("hidden", matched.length !== 0);
-                $("#history-empty-title").text(counts.all > 0 ? "선택한 행동의 기록이 없어요." : "아직 등록된 기록이 없어요.");
-                $("#history-empty-desc").text(counts.all > 0 ? "다른 행동을 선택하거나 기록을 추가해 보세요." : "선택한 날짜의 육아 기록을 추가해 보세요.");
+                $("#history-empty-title").text("선택한 기간의 완료된 수면 기록이 없어요.");
+                $("#history-empty-desc").text("다른 날짜를 선택하거나 진행 중인 수면 기록을 홈에서 완료해 주세요.");
 
                 $("#history-date-label").text(allDates ? "전체 기간" : startDate === endDate ? startDate : startDate + " ~ " + endDate);
                 $("#history-summary-title").text(allDates || startDate !== endDate ? "선택 기간 요약" : "하루 요약");
                 // 기간 조회 상태에서는 전후 하루 이동 대신 달력으로 날짜를 다시 선택합니다.
                 $("#history-prev").prop("disabled", allDates || startDate !== endDate || startDate <= "0001-01-01");
-                $("#history-next").prop("disabled", allDates || startDate !== endDate || endDate >= demoToday);
+                $("#history-next").prop("disabled", allDates || startDate !== endDate || endDate >= today);
             }
 
             // 행동 필터: 선택된 탭 색상을 바꾸고 목록을 다시 보여줍니다.
@@ -551,19 +296,19 @@
             $("#history-page-prev").click(function() { if (page > 1) { page--; showRecords(); } });
             $("#history-page-next").click(function() { if (page < totalPages) { page++; showRecords(); } });
 
-            // 하루 이동 및 오늘 (시연 기준일)
+            // 하루 이동 및 오늘 (서버 기준 한국 날짜)
             $("#history-prev").click(function() {
                 startDate = moveDate(startDate, -1);
                 endDate = startDate; page = 1; showRecords();
             });
             $("#history-next").click(function() {
-                if (startDate < demoToday) {
+                if (startDate < today) {
                     startDate = moveDate(startDate, 1);
                     endDate = startDate; page = 1; showRecords();
                 }
             });
             $("#history-today").click(function() {
-                startDate = demoToday; endDate = demoToday; allDates = false; page = 1; showRecords();
+                startDate = today; endDate = today; allDates = false; page = 1; showRecords();
             });
 
             // 달력/기간 선택 팝업
@@ -584,7 +329,7 @@
                 e.preventDefault();
                 let start = $("#history-date-start").val();
                 let end = periodMode ? $("#history-date-end").val() : start;
-                if (!start || !end || start > end || end > demoToday) {
+                if (!start || !end || start > end || end > today) {
                     $("#history-date-error").text("날짜 범위를 확인해 주세요. 미래 날짜는 선택할 수 없습니다.");
                     return;
                 }
@@ -598,7 +343,7 @@
                 showRecords();
             });
 
-            // 추가 및 수정: 아직 DB 요청을 보내지 않습니다.
+            // 추가 안내: 아직 DB 요청을 보내지 않습니다.
             $(".history-open-add").click(function() {
                 $("#history-add-message").text("기존 직접 입력 팝업은 다음 단계에서 연결합니다.");
                 document.getElementById("history-add-dialog").showModal();
@@ -606,35 +351,13 @@
             $(".history-add-option").click(function() {
                 $("#history-add-message").text($(this).text().trim() + " 팝업은 다음 단계에서 연결합니다.");
             });
-            $(".history-edit").click(function() {
-                let item = $(this).closest(".history-item");
-                $("#history-edit-target").text(item.attr("data-date") + " " + item.find(".history-time").text() + " " + item.find(".history-info strong").text());
-                document.getElementById("history-edit-dialog").showModal();
-            });
-
-            // 삭제: 확인 후 예시 HTML 카드만 제거합니다. DB에 요청하지 않습니다.
-            $(".history-delete").click(function() {
-                deleteTarget = $(this).closest(".history-item");
-                $("#history-delete-target").text(deleteTarget.attr("data-date") + " " + deleteTarget.find(".history-time").text() + " " + deleteTarget.find(".history-info strong").text());
-                document.getElementById("history-delete-dialog").showModal();
-            });
-            $("#history-confirm-delete").click(function() {
-                if (deleteTarget !== null) {
-                    deleteTarget.remove();
-                    deleteTarget = null;
-                    showRecords();
-                    $("#history-status").text("시연용 기록을 삭제했어요. 실제 DB는 변경되지 않았습니다.");
-                }
-                document.getElementById("history-delete-dialog").close();
-            });
-
             // 모든 팝업의 닫기/취소 공통 처리
             $(".history-dialog-close, .history-cancel").click(function() {
                 $(this).closest("dialog")[0].close();
             });
-            $("#history-delete-dialog").on("close", function() { deleteTarget = null; });
 
             showRecords();
         });
     </script>
 {% endblock extra_js %}
+
