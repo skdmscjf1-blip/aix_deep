@@ -1039,14 +1039,32 @@
         },
         
         // 서버 요청 실패
-        error:function(xhr){
-            if (xhr.responseJSON){
-                message.textContent = xhr.responseJSON.message;
+        error: function(xhr) {
 
-            }else{
-                message.textContent = " 통신 오류 입니다. 저장 여부를 확인해 주세요. ";
+            if (xhr.responseJSON) {
+
+                let data = xhr.responseJSON;
+
+                // 기존 오류 메시지 출력
+                message.textContent = data.message;
+
+                // 중복된 수면시간이 있는 경우
+                if (data.overlap_time) {
+
+                    alert(
+                        data.message +
+                        "\n\n기존 수면 기록\n" +
+                        data.overlap_time
+                    );
+
+                }
+
+            } else {
+
+                message.textContent = "통신 오류입니다. 저장 여부를 확인해 주세요.";
+
             }
-        
+
         },
         // ajax 통신 완료
         complete:function(){

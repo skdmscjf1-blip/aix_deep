@@ -113,6 +113,27 @@ def sleep_save(request):
             return JsonResponse({
                 'success': False,
                 'message': '이미 기록된 수면시간과 겹칩니다.'
+            }, status=400)        # 5. 기존 수면 기록과 시간 중복 검사
+        overlap = SleepRecord.objects.filter(
+            child=child,
+            start_at__lt=end_at,
+            end_at__gt=start_at
+        ).first()
+
+        if overlap is not None:
+
+            # 기존 수면 시작시간과 종료시간 가져오기
+            old_start = timezone.localtime(overlap.start_at)
+            old_end = timezone.localtime(overlap.end_at)
+
+            # 날짜와 시간 표시 형식 변경
+            old_start = old_start.strftime('%Y-%m-%d %H:%M:%S')
+            old_end = old_end.strftime('%Y-%m-%d %H:%M:%S')
+
+            return JsonResponse({
+                'success': False,
+                'message': '이미 기록된 수면시간과 겹칩니다.',
+                'overlap_time': f'시작: {old_start}\n종료: {old_end}'
             }, status=400)
 
 
@@ -125,9 +146,15 @@ def sleep_save(request):
 
         if running_sleep is not None:
 
+            # 진행 중인 수면 시작시간 가져오기
+            old_start = timezone.localtime(running_sleep.start_at)
+
+            old_start = old_start.strftime('%Y-%m-%d %H:%M:%S')
+
             return JsonResponse({
                 'success': False,
-                'message': '현재 진행 중인 수면시간과 겹칩니다.'
+                'message': '현재 진행 중인 수면시간과 겹칩니다.',
+                'overlap_time': f'시작: {old_start}\n종료: 수면 중'
             }, status=400)
 
 
