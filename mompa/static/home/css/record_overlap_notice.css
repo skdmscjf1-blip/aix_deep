@@ -1,5 +1,317 @@
+/* 1. 공통 알림창 기본 디자인 */
+
+#overlap-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+
+    width: 520px;
+    max-width: calc(100% - 24px);
+
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+
+    padding: 0;
+    border: none;
+    border-radius: 20px;
+
+    background: #ffffff;
+    color: #151715;
+
+    font-family: inherit;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.15);
+}
+
+#overlap-modal[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+#overlap-modal::backdrop {
+    background: rgba(0, 0, 0, 0.38);
+}
+
+#overlap-modal * {
+    box-sizing: border-box;
+}
+
+#overlap-modal [hidden] {
+    display: none !important;
+}
+
+
+/* 2. 알림창 상단 */
+
+#overlap-modal .overlap-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 24px;
+    flex-shrink: 0;
+}
+
+#overlap-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    border-radius: 50%;
+    background: #EEE8F7;
+    color: #73549A;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+#overlap-title {
+    margin: 0;
+    font-size: 24px;
+    color: #315522;
+}
+
+#overlap-close {
+    margin-left: auto;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    border: none;
+    background: transparent;
+    color: #60665E;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+
+/* 3. 알림창 본문 */
+
+#overlap-modal .overlap-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 24px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#overlap-message {
+    display: block;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+#overlap-guide-text {
+    margin: 6px 0 20px;
+    font-size: 14px;
+    color: #60665E;
+    line-height: 1.6;
+}
+
+
+/* 4. 기존 기록과 신규 기록 비교 */
+
+#overlap-modal .overlap-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+#overlap-modal .overlap-card {
+    min-width: 0;
+    padding: 16px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+#overlap-modal .overlap-old {
+    background: #EEE8F7;
+    color: #73549A;
+}
+
+#overlap-modal .overlap-new {
+    background: #FFF0DF;
+    color: #A36532;
+}
+
+#overlap-modal .overlap-card h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#overlap-old-duration,
+#overlap-new-duration {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #60665E;
+}
+
+
+/* 5. 중복 기록 목록 */
+
+#overlap-multiple {
+    margin-bottom: 16px;
+}
+
+#overlap-modal .overlap-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+#overlap-modal .overlap-list-header h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+#overlap-count {
+    color: #73549A;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#overlap-record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+
+/* 6. 중복시간 표시 */
+
+#overlap-modal .overlap-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 14px 16px;
+    border-radius: 10px;
+
+    background: #FFF5E8;
+    color: #A36532;
+}
+
+#overlap-summary-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#overlap-duration {
+    font-size: 18px;
+    font-weight: 700;
+    text-align: right;
+}
+
+
+/* 7. 하단 버튼 */
+
+#overlap-modal .overlap-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+
+    padding: 16px 24px 20px;
+    border-top: 1px solid #E0E4DB;
+    background: #ffffff;
+
+    flex-shrink: 0;
+}
+
+#overlap-modal .overlap-footer button {
+    min-height: 48px;
+    padding: 10px;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 650;
+
+    cursor: pointer;
+}
+
+#overlap-view-record {
+    border: 1px solid #E0E4DB;
+    background: #ffffff;
+    color: #60665E;
+}
+
+#overlap-change-time {
+    border: 1px solid #73549A;
+    background: #73549A;
+    color: #ffffff;
+}
+
+#overlap-modal button:disabled {
+    color: #9A9E97;
+    background: #F5F5F3;
+    cursor: not-allowed;
+}
+
+#overlap-modal button:focus-visible {
+    outline: 2px solid #73549A;
+    outline-offset: 2px;
+}
+
+
+/* 8. 모바일 화면 대응 */
+
+@media (max-width: 420px) {
+
+    #overlap-modal {
+        max-width: calc(100% - 16px);
+        border-radius: 16px;
+    }
+
+    #overlap-modal .overlap-header {
+        padding: 16px;
+        gap: 10px;
+    }
+
+    #overlap-title {
+        font-size: 21px;
+    }
+
+    #overlap-modal .overlap-body {
+        padding: 0 16px 16px;
+    }
+
+    #overlap-modal .overlap-card {
+        padding: 12px;
+    }
+
+    #overlap-modal .overlap-compare {
+        gap: 8px;
+    }
+
+    #overlap-modal .overlap-footer {
+        padding: 14px 16px 18px;
+        gap: 8px;
+    }
+
+    #overlap-modal .overlap-footer button {
+        font-size: 14px;
+    }
+
+}
+
+@media (max-width: 340px) {
+
+    #overlap-modal .overlap-footer {
+        grid-template-columns: 1fr;
+    }
+
+}
 /* =========================================
-   기록 날짜 및 시간 표시 개선
+2.기록 날짜 및 시간 표시 개선
 ========================================= */
 
 
