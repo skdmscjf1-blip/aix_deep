@@ -35,7 +35,7 @@
                             <dl><dt>메모</dt><dd>{% if record.memo %}{{ record.memo }}{% else %}없음{% endif %}</dd></dl>
                         </div>
                         <div class="history-actions">
-                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn" data-sleep-edit="{{ record.record_id }}">수정</button>
                             <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
                         </div>
                     </div>
