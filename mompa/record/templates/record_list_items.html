@@ -42,11 +42,11 @@
                 </article>
                 {% elif record.record_type == "feed" %}
                 <article class="history-item feed"
-                         data-type="feed"
-                         data-date="{{ day }}"
-                         data-feed-id="{{ record.record_id }}"
-                         data-start-at="{{ record.start_at|date:'c' }}"
-                         data-amount="{{ record.amount_value }}">
+                        data-type="feed"
+                        data-date="{{ day }}"
+                        data-feed-id="{{ record.record_id }}"
+                        data-start-at="{{ record.start_at|date:'c' }}"
+                        data-amount="{{ record.amount_value }}">
                     <button type="button" class="history-card-button"
                             aria-expanded="false" aria-controls="history-feed-{{ record.record_id }}">
                         <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
@@ -85,11 +85,11 @@
                 </article>
                 {% elif record.record_type == "diaper" %}
                 <article class="history-item diaper"
-                         data-type="diaper"
-                         data-date="{{ day }}"
-                         data-diaper-id="{{ record.record_id }}"
-                         data-diaper-type="{{ record.diaper_type }}"
-                         data-start-at="{{ record.start_at|date:'c' }}">
+                        data-type="diaper"
+                        data-date="{{ day }}"
+                        data-diaper-id="{{ record.record_id }}"
+                        data-diaper-type="{{ record.diaper_type }}"
+                        data-start-at="{{ record.start_at|date:'c' }}">
                     <button type="button" class="history-card-button"
                             aria-expanded="false" aria-controls="history-diaper-{{ record.record_id }}">
                         <span class="history-time">{{ record.start_at|date:"H:i" }}</span>
@@ -112,7 +112,7 @@
                             <dl><dt>대변 색상</dt><dd>{{ record.stool_color }}</dd></dl>
                         </div>
                         <div class="history-actions">
-                            <button type="button" class="history-btn" disabled>수정 (연결 예정)</button>
+                            <button type="button" class="history-btn" data-diaper-edit="{{ record.record_id }}">수정</button>
                             <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
                         </div>
                     </div>

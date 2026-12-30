@@ -29,6 +29,8 @@
         <input type="hidden" name="record_date" id="diaper-date">
         <input type="hidden" name="record_time" id="diaper-time">
         <input type="hidden" name="stool_color" id="diaper-color">
+        <!-- 수정할 기저귀 기록 번호 -->
+        <input type="hidden" name="diaper_id" id="diaper-edit-id" value="">
 
         <div class="diaper-body">
             <div class="diaper-section">
@@ -133,6 +135,10 @@
     const MINUTE = 60000, DAY = 1440 * MINUTE, KST = 9 * 60 * MINUTE;
     let opener = null, pickerOpener = null, month = null;
     let saving = false;
+    // 기존 기록 조회 중인지 확인
+    let loadingEdit = false;
+    // 수정할 기저귀 기록 번호
+    const editId = byId('edit-id');
 
     // 확정한 색상별 정보를 객체에 저장합니다.
     // JavaScript가 클릭한 색상에 맞추어 제목과 본문을 표시합니다.
@@ -239,7 +245,7 @@
         }
         error.textContent = message;
         error.hidden = !message;
-        save.disabled = !validType || !!message;
+        save.disabled = !validType || !!message || editId.value !== '';
         return !save.disabled;
     }
 
@@ -416,16 +422,77 @@
     }
 
     // index.html에서 data-diaper-open 속성이 있는 버튼을 클릭하면 실행합니다.
-    function openModal(trigger) {
-        if (modal.open) return;
+    function openModal(trigger, data = null) {
+
+        // 이미 팝업이 열려 있거나 저장 중이면 실행하지 않음
+        if (modal.open || saving) return;
+
         opener = trigger;
+
+        // 기존 입력값 초기화
         form.reset();
-        // 저장 안내문구 초기화
-        $("#diaper-message").text("테스트 아이의 기저귀 기록을 저장합니다.");
-        renderTypeAndColor();
-        setCurrentTime();
+
+        editId.value = '';
+        type.value = '';
+        color.value = '';
+
+
+        // 1. 기존 기록 수정인 경우
+        if (data !== null) {
+
+            // 수정할 기록 번호 저장
+            editId.value = trigger.getAttribute("data-diaper-edit");
+
+            // Django에서 받은 데이터를 입력창에 저장
+            type.value = data.diaper_type;
+            color.value = data.stool_color || '';
+            date.value = data.record_date;
+            time.value = data.record_time;
+
+
+            // 팝업 제목 변경
+            byId('title').textContent = "기저귀 기록 수정";
+
+            // 버튼 이름 변경
+            save.textContent = "수정하기";
+
+            // 안내문구 변경
+            $("#diaper-message").text(
+                "기록을 확인해 주세요. 수정 저장은 다음 단계에서 연결합니다."
+            );
+
+
+            // 기존 데이터를 화면에 표시
+            renderTypeAndColor();
+            renderDateTime();
+            validate();
+
+        }
+
+
+        // 2. 신규 기록 입력인 경우
+        else {
+
+            byId('title').textContent = "기저귀 기록";
+
+            save.textContent = "저장하기";
+
+            $("#diaper-message").text(
+                "테스트 아이의 기저귀 기록을 저장합니다."
+            );
+
+            renderTypeAndColor();
+
+            setCurrentTime();
+
+        }
+
+
+        // 3. 팝업 열기
         modal.showModal();
+
         modal.scrollTop = 0;
+
     }
 
     function closeModal() {
@@ -438,6 +505,96 @@
         if (!trigger) return;
         event.preventDefault();
         openModal(trigger);
+    });
+    // 기저귀 기록 수정 버튼 클릭
+    $("#history-records").on("click", "[data-diaper-edit]", function() {
+
+        // 중복 조회 및 중복 실행 방지
+        if (loadingEdit || modal.open || saving) return;
+
+
+        // 1. 클릭한 버튼 저장
+        const trigger = this;
+
+
+        // 2. 수정할 기저귀 기록 번호 가져오기
+        const diaperId = $(this).attr("data-diaper-edit");
+
+
+        // 3. 조회 중으로 상태 변경
+        loadingEdit = true;
+
+        $(trigger).prop("disabled", true);
+
+        $("#history-status").text("기록을 불러오는 중입니다.");
+
+
+        // 4. AJAX로 기존 기록 조회
+        $.ajax({
+
+            url: "{% url 'record:diaper_detail' %}",
+
+            type: "GET",
+
+            data: {
+                diaper_id: diaperId
+            },
+
+            dataType: "json",
+
+            cache: false,
+
+
+            // 서버 조회 성공
+            success: function(data) {
+
+                if (data.success == true) {
+
+                    // 조회한 데이터와 함께 팝업 열기
+                    openModal(trigger, data);
+
+                    $("#history-status").text("");
+
+                } else {
+
+                    $("#history-status").text(data.message);
+
+                }
+
+            },
+
+
+            // 서버 조회 실패
+            error: function(xhr) {
+
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+
+                    $("#history-status").text(
+                        xhr.responseJSON.message
+                    );
+
+                } else {
+
+                    $("#history-status").text(
+                        "기저귀 기록을 불러오지 못했습니다."
+                    );
+
+                }
+
+            },
+
+
+            // AJAX 통신 완료
+            complete: function() {
+
+                loadingEdit = false;
+
+                $(trigger).prop("disabled", false);
+
+            }
+
+        });
+
     });
 
     modal.querySelectorAll('[data-diaper-type]').forEach(button => {
@@ -487,6 +644,10 @@
 
         // 1. form 기본 전송 방지
         event.preventDefault();
+        // 수정 기능 연결 전 신규 저장 방지
+    if (editId.value !== '') {
+        return;
+        }
 
 
         // 2. 저장 중 중복 실행 방지
