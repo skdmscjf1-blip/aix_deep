@@ -1529,3 +1529,104 @@ def diaper_detail(request):
             'success': False,
             'message': '잘못된 요청입니다.'
         }, status=405)
+
+# 수면 개별 기록 조회
+def sleep_detail(request):
+
+    # 1. GET 요청인지 확인
+    if request.method != 'GET':
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+
+
+    # 2. 테스트 아이 및 접근 권한 확인
+    child, error = timer_access(request)
+
+    if error is not None:
+        return error
+
+
+    # 3. HTML에서 전달받은 수면 기록 번호 확인
+    try:
+
+        sleep_id = int(request.GET.get('sleep_id'))
+
+    except (ValueError, TypeError):
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 기록 번호입니다.'
+        }, status=400)
+
+
+    # 4. 기록 번호 범위 확인
+    if sleep_id < 1 or sleep_id > 9223372036854775807:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 기록 번호입니다.'
+        }, status=400)
+
+
+    # 5. 완료된 수면 기록 조회
+    sleep = SleepRecord.objects.filter(
+        sleep_id=sleep_id,
+        child=child,
+        end_at__isnull=False,
+        end_at__lte=timezone.now()
+    ).first()
+
+
+    # 6. 수정할 기록 존재 여부 확인
+    if sleep is None:
+
+        return JsonResponse({
+            'success': False,
+            'message': '수정할 수면 기록을 찾을 수 없습니다.'
+        }, status=404)
+
+
+    # 7. 기존 수면시간 검사
+    if sleep.end_at <= sleep.start_at:
+
+        return JsonResponse({
+            'success': False,
+            'message': '수면 시작시간과 종료시간을 확인해 주세요.'
+        }, status=400)
+
+
+    # 8. 한국 시간으로 변환
+    start_at = timezone.localtime(sleep.start_at)
+
+    end_at = timezone.localtime(sleep.end_at)
+
+
+    # 9. HTML에 전달할 데이터
+    data = {
+        'success': True,
+
+        'sleep_id': sleep.sleep_id,
+
+        'start_date': start_at.strftime('%Y-%m-%d'),
+
+        'start_time': start_at.strftime('%H:%M:%S'),
+
+        'end_date': end_at.strftime('%Y-%m-%d'),
+
+        'end_time': end_at.strftime('%H:%M:%S'),
+
+        'source': sleep.source,
+
+        'memo': sleep.memo,
+
+        'duration_seconds': int(
+            (sleep.end_at - sleep.start_at).total_seconds()
+        )
+    }
+
+
+    # 10. AJAX에 조회 결과 전달
+    return JsonResponse(data)

@@ -43,6 +43,8 @@ urlpatterns = [
 #---------------------------------------------------------------------------------------
     # 기저귀 개별 기록 조회
     path('diaper_detail/', views.diaper_detail, name='diaper_detail'),
+    # 수면 개별 기록 조회
+    path('sleep_detail/', views.sleep_detail, name='sleep_detail'),
 
 ]
 
