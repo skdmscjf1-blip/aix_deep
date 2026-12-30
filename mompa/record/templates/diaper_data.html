@@ -245,7 +245,7 @@
         }
         error.textContent = message;
         error.hidden = !message;
-        save.disabled = !validType || !!message || editId.value !== '';
+        save.disabled = !validType || !!message;
         return !save.disabled;
     }
 
@@ -458,7 +458,7 @@
 
             // 안내문구 변경
             $("#diaper-message").text(
-                "기록을 확인해 주세요. 수정 저장은 다음 단계에서 연결합니다."
+                "기록을 수정한 후 수정하기를 눌러 주세요."
             );
 
 
@@ -644,10 +644,7 @@
 
         // 1. form 기본 전송 방지
         event.preventDefault();
-        // 수정 기능 연결 전 신규 저장 방지
-    if (editId.value !== '') {
-        return;
-        }
+
 
 
         // 2. 저장 중 중복 실행 방지
@@ -666,7 +663,11 @@
         }
 
 
-        // 4. form 입력 데이터 가져오기
+        // 4. 신규 입력인지 수정 입력인지 확인
+        let isEdit = editId.value !== '';
+
+
+        // form 입력 데이터 가져오기
         let formData = $(this).serialize();
 
 
@@ -686,7 +687,15 @@
         // 저장 중 입력값 변경 방지
         controls.prop("disabled", true);
 
-        $("#diaper-message").text("저장 중입니다...");
+        if (isEdit == true) {
+
+            $("#diaper-message").text("수정 중입니다...");
+
+        } else {
+
+            $("#diaper-message").text("저장 중입니다...");
+
+        }
 
 
         // 6. AJAX 실행
@@ -713,7 +722,18 @@
                     // 기저귀 기록 팝업 닫기
                     closeModal();
 
-                    // 저장 성공 메시지 출력
+                if (isEdit == true) {
+
+                    window.mompaRecordNotice.show(
+
+                        data.message,
+
+                        "기저귀 기록이 정상적으로 수정되었습니다."
+
+                    );
+
+                } else {
+
                     window.mompaRecordNotice.show(
 
                         data.message,
@@ -721,6 +741,8 @@
                         "기저귀 기록이 정상적으로 저장되었습니다."
 
                     );
+
+                }
                     if (typeof window.mompaHistoryRefresh === "function") {
 
                         window.mompaHistoryRefresh();

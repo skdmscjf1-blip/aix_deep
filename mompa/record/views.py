@@ -1077,6 +1077,8 @@ def diaper_save(request):
 
 
         # 2. HTML에서 입력 데이터 가져오기
+        diaper_id = request.POST.get('diaper_id', '')
+
         diaper_type = request.POST.get('diaper_type')
 
         record_date = request.POST.get('record_date')
@@ -1174,31 +1176,89 @@ def diaper_save(request):
 
 
         # 8. 기저귀 기록 DB 저장
-        diaper = DiaperRecord.objects.create(
+        # 기존 기록 수정인 경우
+        if diaper_id != '':
 
-            child=child,
+            # 기록 번호를 정수로 변환
+            try:
 
-            record_at=record_at,
+                diaper_id = int(diaper_id)
 
-            diaper_type=diaper_type,
+            except (ValueError, TypeError):
 
-            stool_color=stool_color
+                return JsonResponse({
+                    'success': False,
+                    'message': '잘못된 기록 번호입니다.'
+                }, status=400)
 
-        )
+
+            # 기록 번호 범위 확인
+            if diaper_id < 1 or diaper_id > 9223372036854775807:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '잘못된 기록 번호입니다.'
+                }, status=400)
 
 
-        print('기저귀 기록 DB 저장 완료!')
+            # 기존 기저귀 기록 조회
+            diaper = DiaperRecord.objects.filter(
+                diaper_id=diaper_id,
+                child=child
+            ).first()
+
+
+            # 수정할 기록이 존재하지 않는 경우
+            if diaper is None:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '수정할 기록을 찾을 수 없습니다.'
+                }, status=404)
+
+
+            # 기존 기록 데이터 변경
+            diaper.record_at = record_at
+
+            diaper.diaper_type = diaper_type
+
+            diaper.stool_color = stool_color
+
+
+            # 변경된 데이터를 DB에 저장
+            diaper.save()
+
+
+            message = '기저귀 기록을 수정했어요.'
+
+            print('기저귀 기록 DB 수정 완료!')
+
+
+        # 신규 기록 입력인 경우
+        else:
+
+            diaper = DiaperRecord.objects.create(
+
+                child=child,
+
+                record_at=record_at,
+
+                diaper_type=diaper_type,
+
+                stool_color=stool_color
+
+            )
+
+            message = '기저귀 기록을 저장했어요.'
+
+            print('기저귀 기록 DB 저장 완료!')
 
 
         # 9. 저장 성공 응답
         data = {
-
             'success': True,
-
             'diaper_id': diaper.diaper_id,
-
-            'message': '기저귀 기록을 저장했어요.'
-
+            'message': message
         }
 
         return JsonResponse(data)
