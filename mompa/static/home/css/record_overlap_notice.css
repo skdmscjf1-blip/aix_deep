@@ -394,8 +394,22 @@
         font-size: 10px;
     }
 
+    /* 시작시간과 종료시간 */
     #overlap-modal .overlap-time-item strong {
-        font-size: 16px;
+        display: block;
+
+        font-size: 18px;
+        font-weight: 700;
+
+        line-height: 1.5;
+
+        font-variant-numeric: tabular-nums;
+
+        /* 시간 중간에서 줄바꿈 방지 */
+        white-space: nowrap;
+
+        overflow-wrap: normal;
+        word-break: normal;
     }
 
     #overlap-modal .overlap-time-range {
@@ -517,4 +531,35 @@
     color: #9A9E97;
 
     cursor: not-allowed;
+}
+/* 중복 알림창 가로 너비 확대 */
+#overlap-modal {
+    width: 560px;
+}
+
+
+/* 작은 화면에서 시간 잘림 방지 */
+@media (max-width: 480px) {
+
+    #overlap-modal .overlap-time-item strong {
+        font-size: 15px;
+    }
+
+    #overlap-modal .overlap-time-range {
+        gap: 3px;
+    }
+
+    #overlap-modal .overlap-time-divider {
+        font-size: 14px;
+    }
+
+}
+
+
+@media (max-width: 420px) {
+
+    #overlap-modal .overlap-time-item strong {
+        font-size: 14px;
+    }
+
 }

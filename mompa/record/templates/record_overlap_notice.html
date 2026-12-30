@@ -290,6 +290,22 @@
     // 기존 기록과 신규 기록 공통 날짜 및 시간 표시
     function setOverlapTime(type, startDate, startTime,
                             endDate, endTime, endLabel) {
+            // 시작시간의 초가 00이면 화면에서 생략
+        if (startTime && startTime.length === 8
+            && startTime.slice(6) === "00") {
+
+            startTime = startTime.slice(0, 5);
+
+        }
+
+
+        // 종료시간의 초가 00이면 화면에서 생략
+        if (endTime && endTime.length === 8
+            && endTime.slice(6) === "00") {
+
+            endTime = endTime.slice(0, 5);
+
+        }
 
 
         // 시작시간 표시

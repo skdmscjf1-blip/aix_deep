@@ -101,6 +101,123 @@ def overlap_record_data(start_at, end_at):
     return data
 #---------------------------------------------------------------------------------------------------------------------------------------------
 #---------------------------------------------------------------------------------------------------------------------------------------------
+# 수면 기록 공통 중복 검사
+def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
+
+    # 종료된 수면 기록 조회
+    completed_sleeps = SleepRecord.objects.filter(
+        child=child,
+        start_at__lt=end_at,
+        end_at__gt=start_at
+    )
+
+
+    # 진행 중인 수면 기록 조회
+    running_sleeps = SleepRecord.objects.filter(
+        child=child,
+        start_at__lt=end_at,
+        end_at__isnull=True
+    )
+
+
+    # 수정하는 경우 자기 자신의 기록 제외
+    if sleep_id is not None:
+
+        completed_sleeps = completed_sleeps.exclude(
+            sleep_id=sleep_id
+        )
+
+        running_sleeps = running_sleeps.exclude(
+            sleep_id=sleep_id
+        )
+
+
+    # 기존 중복 기록 조회
+    overlap = completed_sleeps.first()
+
+    if overlap is None:
+
+        overlap = running_sleeps.first()
+
+
+    # 중복 기록이 없는 경우
+    if overlap is None:
+
+        return None
+
+
+    # 중복된 기록 개수 계산
+    overlap_count = (
+        completed_sleeps.count()
+        + running_sleeps.count()
+    )
+
+
+    # 중복 시작시간 계산
+    overlap_start = max(
+        overlap.start_at,
+        start_at
+    )
+
+
+    # 중복 종료시간 계산
+    if overlap.end_at is not None:
+
+        overlap_end = min(
+            overlap.end_at,
+            end_at
+        )
+
+    else:
+
+        overlap_end = end_at
+
+
+    # 중복 지속시간 계산
+    overlap_seconds = (
+        overlap_end - overlap_start
+    ).total_seconds()
+
+
+    # 오류 안내 문구
+    message = '기존 수면 기록과 시간이 겹칩니다.'
+
+    if overlap.end_at is None:
+
+        message = '현재 진행 중인 수면시간과 겹칩니다.'
+
+    if overlap_count > 1:
+
+        message = f'기존 수면 기록 {overlap_count}건과 시간이 겹칩니다.'
+
+
+    # AJAX에 전달할 데이터
+    data = {
+        'success': False,
+        'message': message,
+        'record_type': 'sleep',
+        'sleep_id': overlap.sleep_id,
+        'overlap_count': overlap_count,
+
+        'old_record': overlap_record_data(
+            overlap.start_at,
+            overlap.end_at
+        ),
+
+        'new_record': overlap_record_data(
+            start_at,
+            end_at
+        ),
+
+        'overlap_duration': overlap_duration_text(
+            overlap_seconds
+        )
+    }
+
+    return JsonResponse(data, status=400)
+
+#---------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------
 # 수면 직접 입력 저장
 def sleep_save(request):
 
@@ -184,111 +301,16 @@ def sleep_save(request):
                 'message': '아이 정보를 찾을 수 없습니다.'
             }, status=404)
 
-        # 5. 기존에 종료된 수면 기록과 중복 검사
-        completed_sleeps = SleepRecord.objects.filter(
-            child=child,
-            start_at__lt=end_at,
-            end_at__gt=start_at
+                # 수면시간 중복 검사
+        error = sleep_overlap_check(
+            child,
+            start_at,
+            end_at
         )
 
+        if error is not None:
 
-        # 6. 진행 중인 실시간 수면과 중복 검사
-        running_sleeps = SleepRecord.objects.filter(
-            child=child,
-            start_at__lt=end_at,
-            end_at__isnull=True
-        )
-
-
-        # 중복된 기존 수면 기록 가져오기
-        overlap = completed_sleeps.first()
-
-
-        # 종료된 수면 기록이 없다면 진행 중인 기록 검사
-        if overlap is None:
-
-            overlap = running_sleeps.first()
-
-
-        # 중복된 수면 기록이 존재하는 경우
-        if overlap is not None:
-
-
-            # 중복된 전체 기록 개수
-            overlap_count = (
-                completed_sleeps.count()
-                + running_sleeps.count()
-            )
-
-
-            # 중복 시작시간 계산
-            overlap_start = max(
-                overlap.start_at,
-                start_at
-            )
-
-
-            # 중복 종료시간 계산
-            if overlap.end_at is not None:
-
-                overlap_end = min(
-                    overlap.end_at,
-                    end_at
-                )
-
-            else:
-
-                overlap_end = end_at
-
-
-            # 중복 지속시간 계산
-            overlap_seconds = (
-                overlap_end - overlap_start
-            ).total_seconds()
-
-
-            # 오류 안내 문구
-            message = '기존 수면 기록과 시간이 겹칩니다.'
-
-            if overlap.end_at is None:
-
-                message = '현재 진행 중인 수면시간과 겹칩니다.'
-
-
-            if overlap_count > 1:
-
-                message = f'기존 수면 기록 {overlap_count}건과 시간이 겹칩니다.'
-
-
-            # 기존 기록과 신규 기록의 정보를 AJAX에 전달
-            data = {
-                'success': False,
-
-                'message': message,
-
-                'record_type': 'sleep',
-
-                'sleep_id': overlap.sleep_id,
-
-                'overlap_count': overlap_count,
-
-                'old_record': overlap_record_data(
-                    overlap.start_at,
-                    overlap.end_at
-                ),
-
-                'new_record': overlap_record_data(
-                    start_at,
-                    end_at
-                ),
-
-                'overlap_duration': overlap_duration_text(
-                    overlap_seconds
-                )
-            }
-
-
-            return JsonResponse(data, status=400)
+            return error
 
 
         # 7. 수면 기록 DB 저장
@@ -1952,6 +1974,17 @@ def sleep_update(request):
                 'message': '미래 시간은 기록할 수 없습니다.'
             }, status=400)
 
+        # 수면 기록 수정 시 중복 검사
+        error = sleep_overlap_check(
+            child,
+            start_at,
+            end_at,
+            sleep.sleep_id
+        )
+
+        if error is not None:
+
+            return error
 
         # 8. 기존 수면 기록 변경
         sleep.start_at = start_at
