@@ -47,6 +47,8 @@ urlpatterns = [
     path('sleep_detail/', views.sleep_detail, name='sleep_detail'),
     # 수면 기록 수정
     path('sleep_update/', views.sleep_update, name='sleep_update'),
+    # 수유 개별 기록 조회
+    path('feeding_detail/', views.feeding_detail, name='feeding_detail'),
 
 ]
 

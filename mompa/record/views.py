@@ -1793,3 +1793,143 @@ def sleep_update(request):
             'success': False,
             'message': '잘못된 요청입니다.'
         }, status=405)
+# 수유 개별 기록 조회
+def feeding_detail(request):
+
+    if request.method == 'GET':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+
+        # 2. 수유 기록 번호 가져오기
+        feed_id = request.GET.get('feed_id')
+
+
+        # 3. 기록 번호 확인
+        try:
+
+            feed_id = int(feed_id)
+
+        except (ValueError, TypeError):
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+
+        if feed_id < 1 or feed_id > 9223372036854775807:
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+
+        # 4. 완료된 수유 기록 조회
+        feed = FeedingRecord.objects.filter(
+            feed_id=feed_id,
+            child=child,
+            status='completed',
+            start_at__lte=timezone.now()
+        ).first()
+
+
+        # 5. 기록 존재 여부 확인
+        if feed is None:
+
+            return JsonResponse({
+                'success': False,
+                'message': '수유 기록을 찾을 수 없습니다.'
+            }, status=404)
+
+
+        # 6. 수유 시작시간 한국 시간으로 변환
+        start_at = timezone.localtime(feed.start_at)
+
+
+        # 7. 수유 종료시간 및 지속시간 초기화
+        end_date = ''
+        end_time = ''
+        duration_seconds = None
+        end_microsecond = None
+
+
+        # 종료시간이 존재하는 경우
+        if feed.end_at is not None:
+
+            end_at = timezone.localtime(feed.end_at)
+
+            if end_at <= start_at or end_at > timezone.now():
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '수유 기록 시간을 확인해 주세요.'
+                }, status=400)
+
+            end_date = end_at.strftime('%Y-%m-%d')
+
+            end_time = end_at.strftime('%H:%M:%S')
+
+            duration_seconds = int(
+                (end_at - start_at).total_seconds()
+            )
+
+            end_microsecond = end_at.microsecond
+
+
+        elif feed.source == 'timer':
+
+            return JsonResponse({
+                'success': False,
+                'message': '실시간 수유 종료시간이 없습니다.'
+            }, status=400)
+
+
+        # 8. 수유량 확인
+        amount_ml = None
+
+        if feed.amount_ml is not None:
+
+            amount_ml = str(feed.amount_ml)
+
+
+        # 9. HTML에 전달할 데이터
+        data = {
+            'success': True,
+            'feed_id': feed.feed_id,
+
+            'start_date': start_at.strftime('%Y-%m-%d'),
+            'start_time': start_at.strftime('%H:%M:%S'),
+
+            'end_date': end_date,
+            'end_time': end_time,
+
+            'duration_seconds': duration_seconds,
+            'start_microsecond': start_at.microsecond,
+            'end_microsecond': end_microsecond,
+
+            'method': feed.method,
+            'protein_base': feed.protein_base,
+            'amount_ml': amount_ml,
+
+            'source': feed.source,
+            'status': feed.status,
+            'memo': feed.memo
+        }
+
+
+        # 10. 조회 결과 AJAX로 전달
+        return JsonResponse(data)
+
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
