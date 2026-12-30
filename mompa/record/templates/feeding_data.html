@@ -855,9 +855,8 @@ function renderFields() {
         error.hidden = !msg;
 
 
-        // 수정 DB 연결 전까지 수정하기 버튼 비활성화
+        // 입력값 오류 또는 저장 완료 상태 확인
         save.disabled =
-            editRecord !== null ||
             saved ||
             !method.value ||
             !Number.isFinite(start) ||
@@ -1605,7 +1604,7 @@ function renderCalendar() {
 
         // DB 연동은 다음 단계에서 진행
         byId('message').textContent =
-            '시간 변경 가능 · DB 수정 저장은 다음 단계에서 연결합니다.';
+            '변경한 수유 기록을 저장합니다.';
 
 
         // 9. 기존 데이터 화면에 표시
@@ -1974,8 +1973,7 @@ $("#feed-form").on("submit", function(event) {
 
     // 1. form 기본 전송 방지
     event.preventDefault();
-    // DB 수정 기능 연결 전까지 수정 데이터 전송 방지
-    if (editRecord !== null) return;
+
 
 
     // =============================================
@@ -2002,35 +2000,44 @@ $("#feed-form").on("submit", function(event) {
 
     }
 
-
     // =============================================
     // 4. 수유 기록 저장 주소 선택
     // =============================================
 
-    // 기본 저장 주소 : 수유 직접 입력
+    // 기본 주소 : 수유 직접 입력
     let saveUrl = $("#feed-form").attr("action");
 
+
+    // 실시간 수유 최종 저장인지 확인
     let timerRecord = false;
 
 
-    // 실시간 수유 기록인 경우
-    if (pending != null) {
+    // 기존 기록 수정인지 확인
+    let editMode = editRecord !== null;
 
-        // 저장 주소를 실시간 수유 최종 저장으로 변경
+
+    // 기존 수유 기록 수정인 경우
+    if (editMode) {
+
+        saveUrl = "{% url 'record:feeding_update' %}";
+
+
+    // 실시간 수유 최종 저장인 경우
+    } else if (pending != null) {
+
         saveUrl = "{% url 'record:feeding_timer_complete' %}";
 
-        // 수유 기록 번호를 hidden 입력창에 저장
         $("#feed-id").val(pending.feed_id);
 
         timerRecord = true;
 
+
+    // 수유 직접 입력인 경우
     } else {
 
-        // 직접 입력은 기존 수유 기록 번호가 필요 없음
         $("#feed-id").val("");
 
     }
-
 
     // =============================================
     // 5. form 데이터 가져오기
@@ -2090,33 +2097,53 @@ $("#feed-form").on("submit", function(event) {
                 // 마지막 분유 단백질 원료 기억
                 rememberProtein();
 
-                // 기록 완료 상태 변경
+
+                // 기록 저장 완료 상태
                 saved = true;
+
 
                 // 상세 입력 대기 기록 초기화
                 pending = null;
+
 
                 // 팝업 닫기
                 close();
 
 
-                // 실시간 수유 기록인 경우
+                // 실시간 수유 최종 저장 후 타이머 상태 갱신
                 if (timerRecord == true) {
 
-                    // DB 수유 상태 다시 조회
                     window.mompaFeed.refreshState();
 
                 }
 
 
-                // 저장 성공 메시지 출력
-                window.mompaRecordNotice.show(
+                // 저장 또는 수정 완료 알림
+                if (window.mompaRecordNotice) {
 
-                    data.message,
+                    window.mompaRecordNotice.show(
 
-                    "수유 기록이 정상적으로 저장되었습니다."
+                        data.message,
 
-                );
+                        editMode
+                            ? "수유 기록이 정상적으로 수정되었습니다."
+                            : "수유 기록이 정상적으로 저장되었습니다."
+
+                    );
+
+                } else {
+
+                    alert(data.message);
+
+                }
+
+
+                // 행동기록 목록 및 요약 갱신
+                if (typeof window.mompaHistoryRefresh === "function") {
+
+                    window.mompaHistoryRefresh();
+
+                }
 
             } else {
 

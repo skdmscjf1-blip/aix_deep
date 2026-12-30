@@ -1933,3 +1933,257 @@ def feeding_detail(request):
             'success': False,
             'message': '잘못된 요청입니다.'
         }, status=405)
+
+# 수유 기록 수정
+def feeding_update(request):
+
+    if request.method != 'POST':
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+
+
+    # 1. 테스트 아이 및 권한 확인
+    child, error = timer_access(request)
+
+    if error is not None:
+        return error
+
+
+    # 2. HTML 데이터 가져오기
+    feed_id = request.POST.get('feed_id')
+
+    method = request.POST.get('method')
+
+    protein_base = request.POST.get('protein_base')
+
+    amount_ml = request.POST.get('amount_ml')
+
+    start_date = request.POST.get('start_date', '')
+    start_time = request.POST.get('start_time', '')
+
+    end_date = request.POST.get('end_date', '')
+    end_time = request.POST.get('end_time', '')
+
+    memo = request.POST.get('memo', '')
+
+
+    # 3. 수유 기록 번호 검사
+    try:
+
+        feed_id = int(feed_id)
+
+    except (ValueError, TypeError):
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 수유 기록 번호입니다.'
+        }, status=400)
+
+
+    if feed_id < 1 or feed_id > 9223372036854775807:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 수유 기록 번호입니다.'
+        }, status=400)
+
+
+    # 4. 해당 아이의 완료된 기존 수유 기록 조회
+    feed = FeedingRecord.objects.filter(
+        feed_id=feed_id,
+        child=child,
+        status='completed',
+        source__in=['manual', 'timer']
+    ).first()
+
+
+    if feed is None:
+
+        return JsonResponse({
+            'success': False,
+            'message': '수정할 수유 기록을 찾을 수 없습니다.'
+        }, status=404)
+
+
+    # 5. 수유 방법 검사
+    if method not in ['breast', 'formula']:
+
+        return JsonResponse({
+            'success': False,
+            'message': '수유 방법을 선택해 주세요.'
+        }, status=400)
+
+
+    # 6. 단백질 원료 검사
+    if method == 'breast' or not protein_base:
+
+        protein_base = None
+
+    elif protein_base not in [
+        'cow',
+        'goat',
+        'soy',
+        'rice',
+        'amino',
+        'other',
+        'unknown'
+    ]:
+
+        return JsonResponse({
+            'success': False,
+            'message': '올바른 단백질 원료를 선택해 주세요.'
+        }, status=400)
+
+
+    # 7. 수유량 검사
+    if not amount_ml:
+
+        amount_ml = None
+
+    else:
+
+        try:
+
+            amount_ml = int(amount_ml)
+
+            if amount_ml < 1 or amount_ml > 9223372036854775807:
+
+                return JsonResponse({
+                    'success': False,
+                    'message': '올바른 수유량을 입력해 주세요.'
+                }, status=400)
+
+        except ValueError:
+
+            return JsonResponse({
+                'success': False,
+                'message': '수유량은 정수로 입력해 주세요.'
+            }, status=400)
+
+
+    # 8. 날짜 및 시간을 datetime으로 변환
+    try:
+
+        # 분 단위 입력은 00초 추가
+        if len(start_time) == 5:
+
+            start_time += ':00'
+
+        if len(end_time) == 5:
+
+            end_time += ':00'
+
+
+        # 수유 시작시간 변환
+        start_at = timezone.make_aware(
+            datetime.strptime(
+                start_date + ' ' + start_time,
+                '%Y-%m-%d %H:%M:%S'
+            )
+        )
+
+
+        # 종료 날짜와 시간이 모두 있는 경우
+        if end_date and end_time:
+
+            end_at = timezone.make_aware(
+                datetime.strptime(
+                    end_date + ' ' + end_time,
+                    '%Y-%m-%d %H:%M:%S'
+                )
+            )
+
+
+        # 직접 입력 기록은 종료시간 미입력 가능
+        elif not end_date and not end_time and feed.source == 'manual':
+
+            end_at = None
+
+
+        # 날짜 또는 시간만 입력했거나
+        # 실시간 수유 종료시간이 없는 경우
+        else:
+
+            return JsonResponse({
+                'success': False,
+                'message': '수유 종료 날짜와 시간을 확인해 주세요.'
+            }, status=400)
+
+
+    except (ValueError, TypeError):
+
+        return JsonResponse({
+            'success': False,
+            'message': '날짜와 시간을 확인해 주세요.'
+        }, status=400)
+
+
+    # 9. 변경하지 않은 기존 시간은 정확한 원본 값 유지
+    time_format = '%Y-%m-%d %H:%M:%S'
+
+    old_start = timezone.localtime(feed.start_at)
+
+
+    if start_at.strftime(time_format) == old_start.strftime(time_format):
+
+        start_at = feed.start_at
+
+
+    if end_at is not None and feed.end_at is not None:
+
+        old_end = timezone.localtime(feed.end_at)
+
+        if end_at.strftime(time_format) == old_end.strftime(time_format):
+
+            end_at = feed.end_at
+
+
+    # 10. 시간 검사
+    now = timezone.now()
+
+
+    # 미래시간 검사
+    if start_at > now or (end_at is not None and end_at > now):
+
+        return JsonResponse({
+            'success': False,
+            'message': '미래 시간은 기록할 수 없습니다.'
+        }, status=400)
+
+
+    # 시작 및 종료시간 검사
+    if end_at is not None and start_at >= end_at:
+
+        return JsonResponse({
+            'success': False,
+            'message': '종료시간은 시작시간보다 늦어야 합니다.'
+        }, status=400)
+
+
+    # 11. 기존 수유 기록 수정
+    feed.start_at = start_at
+
+    feed.end_at = end_at
+
+    feed.method = method
+
+    feed.protein_base = protein_base
+
+    feed.amount_ml = amount_ml
+
+    feed.memo = memo
+
+
+    # 12. DB 저장
+    feed.save()
+
+
+    # 13. 수정 결과 전달
+    return JsonResponse({
+        'success': True,
+        'feed_id': feed.feed_id,
+        'message': '수유 기록을 수정했어요.'
+    })
