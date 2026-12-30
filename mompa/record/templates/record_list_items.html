@@ -36,7 +36,8 @@
                         </div>
                         <div class="history-actions">
                             <button type="button" class="history-btn" data-sleep-edit="{{ record.record_id }}">수정</button>
-                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" data-record-delete data-record-type="sleep" 
+                            data-record-id="{{ record.record_id }}">삭제</button>
                         </div>
                     </div>
                 </article>
@@ -79,7 +80,8 @@
                         </div>
                         <div class="history-actions">
                             <button type="button" class="history-btn" data-feed-edit="{{ record.record_id }}">수정</button>
-                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                                <button type="button" class="history-btn danger" data-record-delete data-record-type="feed" 
+                                data-record-id="{{ record.record_id }}">삭제</button>
                         </div>
                     </div>
                 </article>
@@ -113,7 +115,9 @@
                         </div>
                         <div class="history-actions">
                             <button type="button" class="history-btn" data-diaper-edit="{{ record.record_id }}">수정</button>
-                            <button type="button" class="history-btn danger" disabled>삭제 (연결 예정)</button>
+                            <button type="button" class="history-btn danger" data-record-delete data-record-type="diaper" 
+                            data-record-id="{{ record.record_id }}">삭제</button>
+
                         </div>
                     </div>
                 </article>

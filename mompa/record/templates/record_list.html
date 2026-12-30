@@ -14,7 +14,7 @@
         <div><h1>육아 기록</h1><p class="history-child">{{ child.name }} · 테스트 아이</p></div>
         <button type="button" class="history-btn primary history-open-add">＋ 기록 추가</button>
     </div>
-    <p class="history-demo-note">수면·수유·기저귀: 실제 테스트 DB 추가 및 조회 · 기저귀 수정 가능</p>
+    <p class="history-demo-note">    수면·수유·기저귀: 실제 테스트 DB 추가·조회·수정·삭제</p>
 
     <!-- 2. 날짜 선택과 행동 요약 -->
     <section class="panel history-panel">
@@ -65,6 +65,26 @@
         <div id="history-records">
             {% include "record_list_items.html" %}
         </div>
+        <!-- 행동기록 삭제 데이터 전달 -->
+        <form id="history-delete-form"
+            method="post"
+            action="{% url 'record:record_delete' %}"
+            hidden>
+
+            {% csrf_token %}
+
+            <!-- 삭제할 행동 종류 -->
+            <input type="hidden"
+                name="record_type"
+                id="history-delete-type">
+
+
+            <!-- 삭제할 기록 번호 -->
+            <input type="hidden"
+                name="record_id"
+                id="history-delete-id">
+
+        </form>
         <p class="history-note">수면 카드는 시작일과 전체 지속시간, 요약은 선택 기간 내 수면시간을 표시합니다. 수유량은 측정된 기록만 집계하며, 기저귀 시간은 보호자가 기록한 시각입니다.</p>
         <div class="history-empty" id="history-empty" hidden>
             <span class="history-empty-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><rect x="9" y="2" width="6" height="4" rx="1"></rect><path d="M9 11h6m-6 4h6"></path></svg></span>
@@ -529,7 +549,7 @@
                         // 전체 페이지나 다른 응답을 목록에 넣지 않도록 확인
                         if (data.trim().indexOf("<!-- MOMPA_RECORD_ITEMS -->") !== 0) {
 
-                            $("#history-status").text("기록은 저장되었지만 목록 갱신에 실패했습니다. 새로고침해 주세요.");
+                            $("#history-status").text("기록 변경은 완료되었지만 목록 갱신에 실패했습니다. 새로고침해 주세요.");
                             return;
 
                         }
@@ -548,14 +568,170 @@
 
                         if (requestNumber !== refreshNumber) return;
 
-                        $("#history-status").text("기록은 저장되었지만 목록 갱신에 실패했습니다. 새로고침해 주세요.");
+                        $("#history-status").text("기록 변경은 완료되었지만 목록 갱신에 실패했습니다. 새로고침해 주세요.");
 
                     }
 
                 });
 
             };
+        // 행동기록 삭제 중인지 확인
+        let deleting = false;
 
+
+        // 수면, 수유, 기저귀 공통 삭제 버튼
+        $("#history-records").on("click", "[data-record-delete]", function() {
+
+            // 1. 중복 요청 방지
+            if (deleting) return;
+
+
+            // 2. 삭제할 기록 정보 가져오기
+            let button = $(this);
+
+            let recordType = button.attr("data-record-type");
+
+            let recordId = button.attr("data-record-id");
+
+
+            // 삭제할 기록의 날짜, 시간 및 행동 이름
+            let record = button.closest(".history-item");
+
+            let recordName = record.find(".history-info strong").text();
+
+            let recordDate = record.attr("data-date");
+
+            let recordTime = record.find(".history-time").text();
+
+
+            // 3. 삭제 확인
+            if (!confirm(
+                recordDate + " " +
+                recordTime + " " +
+                recordName +
+                "을 삭제할까요?\n삭제한 기록은 복구할 수 없습니다."
+            )) {
+
+                return;
+
+            }
+
+
+            // 4. hidden 입력창에 데이터 넣기
+            $("#history-delete-type").val(recordType);
+
+            $("#history-delete-id").val(recordId);
+
+
+            // 5. form 데이터 가져오기
+            let formData = $("#history-delete-form").serialize();
+
+
+            // 삭제 진행 중 상태
+            deleting = true;
+
+
+            // 삭제 버튼 비활성화
+            button.prop("disabled", true);
+
+
+            // 실제 삭제 성공 여부 확인
+            let deleted = false;
+
+
+            $("#history-status").text("기록을 삭제하는 중입니다.");
+
+
+            // 6. AJAX 삭제 요청
+            $.ajax({
+
+                url: $("#history-delete-form").attr("action"),
+
+                type: "POST",
+
+                data: formData,
+
+                dataType: "json",
+
+
+                // 서버 요청 성공
+                success: function(data) {
+
+                    if (data.success == true) {
+
+                        // 삭제 성공 상태
+                        deleted = true;
+
+
+                        // 삭제 완료 알림
+                        if (window.mompaRecordNotice) {
+
+                            window.mompaRecordNotice.show(
+
+                                data.message,
+
+                                "삭제한 기록은 육아 기록에서 제외됩니다."
+
+                            );
+
+                        } else {
+
+                            alert(data.message);
+
+                        }
+
+
+                        // 기존 기록 목록 및 요약 갱신
+                        window.mompaHistoryRefresh();
+
+                    } else {
+
+                        $("#history-status").text(data.message);
+
+                    }
+
+                },
+
+
+                // 서버 요청 실패
+                error: function(xhr) {
+
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+
+                        $("#history-status").text(
+                            xhr.responseJSON.message
+                        );
+
+                    } else {
+
+                        $("#history-status").text(
+                            "통신 오류입니다. 삭제 여부를 새로고침하여 확인해 주세요."
+                        );
+
+                    }
+
+                },
+
+
+                // AJAX 통신 완료
+                complete: function() {
+
+                    // 삭제 진행 상태 해제
+                    deleting = false;
+
+
+                    // 삭제 실패 시 버튼 다시 활성화
+                    if (!deleted) {
+
+                        button.prop("disabled", false);
+
+                    }
+
+                }
+
+            });
+
+        });
             // 기록 추가 버튼을 누르면 행동 선택 팝업 열기
             $(".history-open-add").click(function() {
                 document.getElementById("history-add-dialog").showModal();

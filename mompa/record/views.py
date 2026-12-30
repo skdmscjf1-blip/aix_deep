@@ -2187,3 +2187,121 @@ def feeding_update(request):
         'feed_id': feed.feed_id,
         'message': '수유 기록을 수정했어요.'
     })
+
+# 완료된 행동기록 삭제
+def record_delete(request):
+
+    # POST 요청 검사
+    if request.method != 'POST':
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+
+
+    # 1. 테스트 아이 및 권한 확인
+    child, error = timer_access(request)
+
+    if error is not None:
+        return error
+
+
+    # 2. HTML에서 행동 종류 및 기록 번호 가져오기
+    record_type = request.POST.get('record_type')
+
+    record_id = request.POST.get('record_id')
+
+
+    # 3. 기록 번호 검사
+    try:
+
+        record_id = int(record_id)
+
+    except (ValueError, TypeError):
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 기록 번호입니다.'
+        }, status=400)
+
+
+    # 기록 번호 범위 확인
+    if record_id < 1 or record_id > 9223372036854775807:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 기록 번호입니다.'
+        }, status=400)
+
+
+    now = timezone.now()
+
+
+    # 4. 행동 종류에 따라 삭제할 기록 조회
+
+    # 수면 기록
+    if record_type == 'sleep':
+
+        record = SleepRecord.objects.filter(
+            sleep_id=record_id,
+            child=child,
+            end_at__isnull=False,
+            end_at__lte=now
+        ).first()
+
+        record_name = '수면'
+
+
+    # 수유 기록
+    elif record_type == 'feed':
+
+        record = FeedingRecord.objects.filter(
+            feed_id=record_id,
+            child=child,
+            status='completed',
+            start_at__lte=now
+        ).first()
+
+        record_name = '수유'
+
+
+    # 기저귀 기록
+    elif record_type == 'diaper':
+
+        record = DiaperRecord.objects.filter(
+            diaper_id=record_id,
+            child=child,
+            record_at__lte=now
+        ).first()
+
+        record_name = '기저귀'
+
+
+    # 잘못된 행동 종류
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '올바른 행동 종류를 선택해 주세요.'
+        }, status=400)
+
+
+    # 5. 삭제할 기록 존재 여부 확인
+    if record is None:
+
+        return JsonResponse({
+            'success': False,
+            'message': '삭제할 기록을 찾을 수 없습니다.'
+        }, status=404)
+
+
+    # 6. DB에서 해당 기록 삭제
+    record.delete()
+
+
+    # 7. 삭제 성공 결과 전달
+    return JsonResponse({
+        'success': True,
+        'message': record_name + ' 기록을 삭제했어요.'
+    })

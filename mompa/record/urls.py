@@ -51,6 +51,10 @@ urlpatterns = [
     path('feeding_detail/', views.feeding_detail, name='feeding_detail'),
     # 수유 기록 수정
     path('feeding_update/', views.feeding_update, name='feeding_update'),
+#---------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------
+    # 행동기록 공통 삭제
+    path('record_delete/', views.record_delete, name='record_delete'),
 ]
 
 
