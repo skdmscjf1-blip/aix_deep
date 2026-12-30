@@ -320,15 +320,18 @@
 
 
         // 3. 기존 기록의 시간이 변경되지 않았는지 확인
-        const sameOriginal = originalSleep !== null &&
-
+        // 기존 시작시간과 같은지 확인
+        const sameStart = originalSleep !== null &&
             inputs['start-date'].value === originalSleep.start_date &&
+            inputs['start-time'].value === originalSleep.start_time;
 
-            inputs['start-time'].value === originalSleep.start_time &&
-
+        // 기존 종료시간과 같은지 확인
+        const sameEnd = originalSleep !== null &&
             inputs['end-date'].value === originalSleep.end_date &&
-
             inputs['end-time'].value === originalSleep.end_time;
+
+        // 시작시간과 종료시간이 모두 같은지 확인
+        const sameOriginal = sameStart && sameEnd;
 
 
         // 4. 올바른 날짜 및 시간인지 확인
@@ -359,12 +362,29 @@
         }
 
 
-        // 6. 전체 수면시간을 초 단위로 계산
-        const seconds = sameOriginal
+            let seconds = sameOriginal
 
-            ? originalSleep.duration_seconds
+        ? originalSleep.duration_seconds
 
-            : Math.floor((end - start) / 1000);
+        : Math.floor((end - start) / 1000);
+
+
+    // 변경하지 않은 시간의 마이크로초를 고려
+    if (!sameOriginal) {
+
+        const startMicro = sameStart
+            ? originalSleep.start_microsecond : 0;
+
+        const endMicro = sameEnd
+            ? originalSleep.end_microsecond : 0;
+
+        if (endMicro < startMicro) {
+
+            seconds -= 1;
+
+        }
+
+    }
 
 
         // 7. 시, 분, 초로 변환
@@ -420,8 +440,8 @@
         }
 
 
-        // 수정 저장 기능이 연결되기 전까지 수정 버튼 비활성화
-        saveButton.disabled = editId.value !== '';
+        // 입력값 검사가 정상적으로 완료되면 저장 버튼 활성화
+        saveButton.disabled = false;
 
         return null;
 
@@ -449,7 +469,7 @@
         if (editId.value !== '') {
 
             message.textContent =
-                '시간 수정 확인 · DB 저장은 다음 단계에서 연결합니다.';
+                '수정하기 버튼을 눌러 저장해 주세요.';
 
         } else {
 
@@ -539,7 +559,7 @@
         if (editId.value !== '') {
 
             message.textContent =
-                '시간 수정 확인 · DB 저장은 다음 단계에서 연결합니다.';
+                '수정하기 버튼을 눌러 저장해 주세요.';
 
         } else {
 
@@ -784,6 +804,7 @@
     // 안내 메시지
     message.textContent =
         "기존 기록 조회 완료 · 시간 변경 가능 · 저장 연결 예정";
+            }
 
                 // 2. 신규 수면 기록 입력
                 else {
@@ -945,9 +966,14 @@
         // form 자동 전송 및 페이지 새로고침 방지
         e.preventDefault();
 
-        // 수정 저장 기능 연결 전 신규 저장 방지
+        // 기본 주소는 신규 기록 저장 주소
+        let saveUrl = $(this).attr('action');
+
+        // 기존 기록 수정인 경우 수정 주소 사용
         if (editId.value !== '') {
-            return;
+
+            saveUrl = "{% url 'record:sleep_update' %}";
+
         }
 
         // 이미 저장 중이라면 실행하지 않음
@@ -973,7 +999,7 @@
 
         //ajax
     $.ajax({
-        url : $(this).attr('action'),
+        url : saveUrl,
         type:"POST",
         data : formData,
         dataType:"json",
@@ -983,10 +1009,21 @@
                 modal.close();
                 //기존 공통 저장 완료 알림
                 if (window.mompaRecordNotice){
-                    window.mompaRecordNotice.show(
-                        data.message,
-                        "수면 기록이 정상적으로 저장되었습니다."
-                    );
+                    if (editId.value !== '') {
+
+                        window.mompaRecordNotice.show(
+                            data.message,
+                            "수면 기록이 정상적으로 수정되었습니다."
+                        );
+
+                    } else {
+
+                        window.mompaRecordNotice.show(
+                            data.message,
+                            "수면 기록이 정상적으로 저장되었습니다."
+                        );
+
+                    }
 
                 } else {
                     alert(data.message);
@@ -1016,6 +1053,11 @@
             saving = false;
             $("#sleep-form button,#sleep-memo,#sleep-modal .sleep-close")
             .prop("disabled",false);
+            if (modal.open) {
+
+        calculate(false);
+
+    }
         }
     });
 });

@@ -1622,11 +1622,174 @@ def sleep_detail(request):
 
         'memo': sleep.memo,
 
+        'start_microsecond': start_at.microsecond,
+
+        'end_microsecond': end_at.microsecond,
+
         'duration_seconds': int(
             (sleep.end_at - sleep.start_at).total_seconds()
         )
+        
     }
 
 
     # 10. AJAX에 조회 결과 전달
     return JsonResponse(data)
+# 수면 기록 수정
+def sleep_update(request):
+
+    print('수면 기록 수정 함수 실행!')
+
+    if request.method == 'POST':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+
+        # 2. HTML에서 입력값 가져오기
+        sleep_id = request.POST.get('sleep_id')
+
+        start_date = request.POST.get('start_date', '')
+        start_time = request.POST.get('start_time', '')
+
+        end_date = request.POST.get('end_date', '')
+        end_time = request.POST.get('end_time', '')
+
+        memo = request.POST.get('memo', '')
+
+
+        # 3. 수면 기록 번호 확인
+        try:
+
+            sleep_id = int(sleep_id)
+
+        except (ValueError, TypeError):
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+
+        if sleep_id < 1 or sleep_id > 9223372036854775807:
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+
+        # 4. 수정할 기존 수면 기록 조회
+        sleep = SleepRecord.objects.filter(
+            sleep_id=sleep_id,
+            child=child,
+            end_at__isnull=False,
+            end_at__lte=timezone.now()
+        ).first()
+
+
+        if sleep is None:
+
+            return JsonResponse({
+                'success': False,
+                'message': '수정할 수면 기록을 찾을 수 없습니다.'
+            }, status=404)
+
+
+        # 5. 날짜와 시간 변환
+        try:
+
+            # 분 단위 입력도 처리
+            if len(start_time) == 5:
+                start_time += ':00'
+
+            if len(end_time) == 5:
+                end_time += ':00'
+
+            start_at = datetime.strptime(
+                start_date + ' ' + start_time,
+                '%Y-%m-%d %H:%M:%S'
+            )
+
+            end_at = datetime.strptime(
+                end_date + ' ' + end_time,
+                '%Y-%m-%d %H:%M:%S'
+            )
+
+            start_at = timezone.make_aware(start_at)
+            end_at = timezone.make_aware(end_at)
+
+        except (ValueError, TypeError):
+
+            return JsonResponse({
+                'success': False,
+                'message': '날짜와 시간을 확인해 주세요.'
+            }, status=400)
+
+
+        # 6. 변경하지 않은 기존 시간은 그대로 유지
+        time_format = '%Y-%m-%d %H:%M:%S'
+
+        old_start = timezone.localtime(sleep.start_at)
+        old_end = timezone.localtime(sleep.end_at)
+
+        if start_at.strftime(time_format) == old_start.strftime(time_format):
+
+            start_at = sleep.start_at
+
+        if end_at.strftime(time_format) == old_end.strftime(time_format):
+
+            end_at = sleep.end_at
+
+
+        # 7. 시작시간과 종료시간 검사
+        if start_at >= end_at:
+
+            return JsonResponse({
+                'success': False,
+                'message': '종료시간은 시작시간보다 늦어야 합니다.'
+            }, status=400)
+
+
+        # 미래 시간 입력 방지
+        if end_at > timezone.now():
+
+            return JsonResponse({
+                'success': False,
+                'message': '미래 시간은 기록할 수 없습니다.'
+            }, status=400)
+
+
+        # 8. 기존 수면 기록 변경
+        sleep.start_at = start_at
+
+        sleep.end_at = end_at
+
+        sleep.memo = memo
+
+
+        # 9. 변경된 데이터 DB 저장
+        sleep.save()
+
+        print('수면 기록 DB 수정 완료!')
+
+
+        # 10. 수정 성공 응답
+        data = {
+            'success': True,
+            'sleep_id': sleep.sleep_id,
+            'message': '수면 기록을 수정했어요.'
+        }
+
+        return JsonResponse(data)
+
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
