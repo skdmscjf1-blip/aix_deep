@@ -101,7 +101,37 @@ def sleep_save(request):
                 'message': '아이 정보를 찾을 수 없습니다.'
             }, status=404)
 
-        # 5. 수면 기록 DB 저장
+        # 5. 기존 수면 기록과 시간 중복 검사
+        overlap = SleepRecord.objects.filter(
+            child=child,
+            start_at__lt=end_at,
+            end_at__gt=start_at
+        ).first()
+
+        if overlap is not None:
+
+            return JsonResponse({
+                'success': False,
+                'message': '이미 기록된 수면시간과 겹칩니다.'
+            }, status=400)
+
+
+        # 6. 현재 진행 중인 수면과 시간 중복 검사
+        running_sleep = SleepRecord.objects.filter(
+            child=child,
+            start_at__lt=end_at,
+            end_at__isnull=True
+        ).first()
+
+        if running_sleep is not None:
+
+            return JsonResponse({
+                'success': False,
+                'message': '현재 진행 중인 수면시간과 겹칩니다.'
+            }, status=400)
+
+
+        # 7. 수면 기록 DB 저장
         SleepRecord.objects.create(
             child=child,
             start_at=start_at,
@@ -110,7 +140,7 @@ def sleep_save(request):
             memo=memo
         )
 
-        # 6. 저장 결과 반환
+        # 8. 저장 결과 반환
         return JsonResponse({
             'success': True,
             'message': '수면 기록을 저장했어요.'
