@@ -121,7 +121,8 @@
     const editId = document.getElementById('sleep-edit-id');
     // DB에서 조회한 기존 수면 기록 보관
     let originalSleep = null;
-
+    // 기존 기록 수정 전 입력 내용 임시 보관
+    let overlapSleepDraft = null;
     const pad = number => String(number).padStart(2, '0');
 
     // 한국 시간 기준 오늘 날짜와 현재 시각을 구함
@@ -738,7 +739,164 @@
         if (event.clientX < rect.left || event.clientX > rect.right ||
             event.clientY < rect.top || event.clientY > rect.bottom) closePicker();
     });
+    // 임시 보관한 이전 수면 입력 내용 복원
+    function restoreOverlapSleepDraft(notice) {
 
+
+        // 임시 보관한 데이터가 없으면 종료
+        if (overlapSleepDraft === null) return;
+
+
+        closePicker(false);
+
+
+        // 보관된 데이터 가져오기
+        let draft = overlapSleepDraft;
+
+
+        // 기존에 입력한 날짜와 시간 복원
+        inputs['start-date'].value = draft.start_date;
+
+        inputs['start-time'].value = draft.start_time;
+
+        inputs['end-date'].value = draft.end_date;
+
+        inputs['end-time'].value = draft.end_time;
+
+
+        // 메모 복원
+        $("#sleep-memo").val(draft.memo);
+
+
+        // 기존 입력 상태 및 기록 번호 복원
+        editId.value = draft.edit_id;
+
+        originalSleep = draft.original_sleep;
+
+
+        // 기존 화면 제목과 저장 버튼 문구 복원
+        $("#sleep-title").text(draft.title);
+
+        saveButton.textContent = draft.button_text;
+
+
+        // 임시 보관 데이터 초기화
+        overlapSleepDraft = null;
+
+
+        // 중복 기록 수정 상태 해제
+        $("#sleep-modal").removeAttr("data-overlap-edit");
+
+
+        // 입력값 화면 표시
+        renderFields();
+
+
+        // 지속시간 다시 계산
+        calculate(false);
+
+
+        // 사용자에게 상태 안내
+        message.textContent = notice;
+
+    }
+
+    // 기존 기록 상세 화면에서 기록 수정 버튼 클릭
+    $("#overlap-detail-edit").on("click", function() {
+
+
+        // 실행 가능한 상태인지 확인
+        if (
+            !modal.open ||
+            saving ||
+            overlapSleepDraft !== null ||
+            !overlapDetailData
+        ) {
+
+            return;
+
+        }
+
+
+        // 수정할 기존 수면 기록 가져오기
+        let data = overlapDetailData;
+
+
+        // 현재 입력한 수면 기록 임시 보관
+        overlapSleepDraft = {
+
+            start_date: inputs['start-date'].value,
+
+            start_time: inputs['start-time'].value,
+
+            end_date: inputs['end-date'].value,
+
+            end_time: inputs['end-time'].value,
+
+            memo: $("#sleep-memo").val(),
+
+            edit_id: editId.value,
+
+            original_sleep: originalSleep,
+
+            title: $("#sleep-title").text(),
+
+            button_text: saveButton.textContent
+
+        };
+
+
+        // 중복 알림창 닫기
+        document.getElementById("overlap-modal").close();
+
+
+        // 날짜와 시간 선택 팝업 닫기
+        closePicker(false);
+
+
+        // 중복 기록 수정 상태 표시
+        $("#sleep-modal").attr("data-overlap-edit", "true");
+
+
+        // 수정할 기존 수면 기록 번호 저장
+        editId.value = String(data.sleep_id);
+
+
+        // 서버에서 조회한 원본 기록 보관
+        originalSleep = data;
+
+
+        // 기존 수면 기록의 날짜 및 시간 표시
+        inputs['start-date'].value = data.start_date;
+
+        inputs['start-time'].value = data.start_time;
+
+        inputs['end-date'].value = data.end_date;
+
+        inputs['end-time'].value = data.end_time;
+
+
+        // 기존 수면 메모 표시
+        $("#sleep-memo").val(data.memo || "");
+
+
+        // 수정 화면 제목과 버튼 변경
+        $("#sleep-title").text("기존 수면 기록 수정");
+
+        saveButton.textContent = "수정하기";
+
+
+        // 수면시간 화면 표시 및 계산
+        renderFields();
+
+        calculate(false);
+
+
+        // 안내 메시지
+        message.textContent =
+            "수정 후 이전 입력 화면으로 돌아갑니다.";
+
+    });
 
         // 수면 신규 입력 및 수정 팝업
         function openSleepModal(trigger, data = null) {
@@ -948,16 +1106,69 @@
 
 
 
-    modal.querySelector('.sleep-close').addEventListener('click', () => modal.close());
-    modal.querySelector('.sleep-cancel').addEventListener('click', () => modal.close());
+        // 수면 입력창 닫기 또는 수정 취소
+        function closeSleepInput() {
+
+
+            // 저장 중에는 닫기 방지
+            if (saving) return;
+
+
+            // 기존 기록 수정 중이라면 이전 화면 복원
+            if (overlapSleepDraft !== null) {
+
+                restoreOverlapSleepDraft(
+                    "기존 기록 수정을 취소했어요. 이전 입력 내용은 유지됩니다."
+                );
+
+                return;
+
+            }
+
+
+            // 일반 수면 입력창 닫기
+            modal.close();
+
+        }
+
+
+        // X 버튼
+        modal.querySelector('.sleep-close')
+            .addEventListener('click', closeSleepInput);
+
+
+        // 취소 버튼
+        modal.querySelector('.sleep-cancel')
+            .addEventListener('click', closeSleepInput);
+    
+    
     modal.addEventListener('close', function () {
         closePicker(false);
         if (opener) opener.focus();
     });
-    // 저장 중 ESC 키로 팝업 닫기 방지
-    modal.addEventListener('cancel',function(event){
-        if(saving)
-        event.preventDefault();
+    // ESC 키 처리
+    modal.addEventListener('cancel', function(event) {
+
+
+        // 저장 중에는 닫기 방지
+        if (saving) {
+
+            event.preventDefault();
+
+            return;
+
+        }
+
+
+        // 기존 기록 수정 중이라면 이전 화면 복원
+        if (overlapSleepDraft !== null) {
+
+            event.preventDefault();
+
+            closeSleepInput();
+
+        }
+
     });
 
 
@@ -1005,6 +1216,26 @@
         dataType:"json",
         success: function(data){
             if (data.success){
+
+                // 중복 알림창에서 기존 기록을 수정한 경우
+                if (overlapSleepDraft !== null) {
+
+                    restoreOverlapSleepDraft(
+                        "기존 수면 기록을 수정했어요. 입력 시간을 확인하고 다시 저장해 주세요."
+                    );
+
+
+                    // 행동기록 페이지 목록 갱신
+                    if (typeof window.mompaHistoryRefresh === "function") {
+
+                        window.mompaHistoryRefresh();
+
+                    }
+
+
+                    return;
+
+                }
                 //수면 기록 팝업 닫기
                 modal.close();
                 //기존 공통 저장 완료 알림

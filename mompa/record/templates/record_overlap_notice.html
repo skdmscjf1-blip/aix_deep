@@ -286,6 +286,8 @@
 
     // 현재 중복 알림창에 표시된 데이터
     let overlapData = null;
+    // 수정할 기존 수면 기록 보관
+    let overlapDetailData = null;
 
     // 기존 기록과 신규 기록 공통 날짜 및 시간 표시
     function setOverlapTime(type, startDate, startTime,
@@ -377,6 +379,8 @@ function showOverlapNotice(data) {
 
     // 현재 중복 기록 데이터 보관
     overlapData = data;
+    // 이전에 조회한 상세 기록 초기화
+    overlapDetailData = null;
 
 
     // 중복 비교 화면 표시
@@ -680,6 +684,17 @@ $("#overlap-view-record").on("click", function() {
 // 기존 기록 상세정보 표시
 function showOverlapRecordDetail(data, running) {
 
+        // 종료된 수면 기록만 수정 대상으로 보관
+    if (running) {
+
+        overlapDetailData = null;
+
+    } else {
+
+        overlapDetailData = data;
+
+    }
+
 
     // 팝업 제목 변경
     $("#overlap-title").text("기존 수면 기록");
@@ -782,8 +797,20 @@ function showOverlapRecordDetail(data, running) {
     );
 
 
-    // 수정 버튼은 다음 단계에서 연결
-    $("#overlap-detail-edit").prop("disabled", true);
+    // 진행 중인 수면은 수정 불가
+    // 다른 기록 수정 중에도 추가 수정창 실행 방지
+    if (
+        running ||
+        $("#sleep-modal").attr("data-overlap-edit") === "true"
+    ) {
+
+        $("#overlap-detail-edit").prop("disabled", true);
+
+    } else {
+
+        $("#overlap-detail-edit").prop("disabled", false);
+
+    }
 
 
     $("#overlap-detail-back").focus();
