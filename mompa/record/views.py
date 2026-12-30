@@ -1140,9 +1140,14 @@ def diaper_save(request):
         # 6. 날짜와 시간을 합쳐 datetime으로 변환
         try:
 
+            # 기존 분 단위 데이터도 저장할 수 있도록 처리
+            if len(record_time) == 5:
+                record_time = record_time + ':00'
+
+            # 날짜와 시간을 초 단위까지 변환
             record_at = datetime.strptime(
                 record_date + ' ' + record_time,
-                '%Y-%m-%d %H:%M'
+                '%Y-%m-%d %H:%M:%S'
             )
 
             record_at = timezone.make_aware(record_at)

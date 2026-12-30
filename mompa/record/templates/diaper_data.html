@@ -148,14 +148,30 @@
     // 기존 수면/수유 기록처럼 한국 시간(KST)과 24시간제를 사용합니다.
     function parts(ms = Date.now()) {
         const iso = new Date(ms + KST).toISOString();
-        return {date: iso.slice(0,10), time: iso.slice(11,16)};
+        return {date: iso.slice(0,10), time: iso.slice(11,19)};
     }
 
     // 날짜와 시각을 비교할 수 있는 숫자(밀리초)로 변환합니다.
     function stamp(d, t) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)) return NaN;
-        const value = Date.parse(d + 'T' + t + ':00+09:00');
-        return Number.isFinite(value) && parts(value).date === d ? value : NaN;
+
+    // 분 단위 시간인 경우 00초 추가
+    if (t.length === 5) {
+        t += ':00';
+    }
+
+    // 날짜와 시간 형식 검사
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(t)) {
+        return NaN;
+    }
+
+    // 한국 시간 기준으로 변환
+    const value = Date.parse(d + 'T' + t + '+09:00');
+
+    return Number.isFinite(value) && parts(value).date === d
+        ? value
+        : NaN;
+
     }
 
     // 과거 날짜는 23:59까지, 오늘은 현재 시각까지만 선택 가능합니다.
@@ -239,13 +255,31 @@
 
     // 날짜를 누르면 즉시 적용하고, 오늘로 바꾸며 미래 시각이 되면 현재 시각으로 보정합니다.
     function selectDate(value) {
-        const limit = maxMinute(value);
-        if (limit < 0) return;
-        date.value = value;
-        if (!allowed(date.value, time.value)) time.value = pad(Math.floor(limit/60)) + ':' + pad(limit%60);
-        renderDateTime();
-        validate();
-        closePicker();
+
+    const limit = maxMinute(value);
+
+    if (limit < 0) return;
+
+    date.value = value;
+
+    // 직접 날짜 선택 시 초 단위 초기화
+    time.value = time.value.slice(0,5) + ':00';
+
+    // 미래 시간이면 선택 가능한 시간으로 변경
+    if (!allowed(date.value, time.value)) {
+
+        time.value = pad(Math.floor(limit/60))
+                ':' + pad(limit%60)
+                + ':00';
+
+    }
+
+    renderDateTime();
+
+    validate();
+
+    closePicker();
+
     }
 
     // 달력: 미래 날짜 및 미래 달 이동을 비활성화합니다.
@@ -297,7 +331,7 @@
         const limit = maxMinute(date.value);
         if (limit < 0) { body.textContent = '먼저 기록 날짜를 다시 선택해 주세요.'; return; }
         let hour = allowed(date.value, time.value) ? Number(time.value.slice(0,2)) : Math.floor(limit/60);
-        let minute = allowed(date.value, time.value) ? Number(time.value.slice(3)) : null;
+        let minute = allowed(date.value, time.value) ? Number(time.value.slice(3,5)) : null;
         body.innerHTML =
             '<div class="diaper-time-preview" id="diaper-time-preview"></div>' +
             '<p class="diaper-time-hint" id="diaper-time-hint"></p>' +
@@ -341,7 +375,7 @@
                         update();
                         scrollToChoice('minute');
                     } else {
-                        const value = pad(hour) + ':' + pad(n);
+                        const value = pad(hour) + ':' + pad(n) + ':00';
                         if (!allowed(date.value, value)) { update(); return; }
                         time.value = value;
                         renderDateTime();
