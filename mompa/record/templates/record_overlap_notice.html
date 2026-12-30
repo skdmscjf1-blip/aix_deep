@@ -24,7 +24,7 @@
 
 
     <!-- 2. 알림창 내용 -->
-    <div class="overlap-body">
+    <div class="overlap-body" id="overlap-body">
 
 
         <!-- 오류 안내 문구 -->
@@ -185,7 +185,7 @@
 
 
     <!-- 6. 알림창 하단 버튼 -->
-    <div class="overlap-footer">
+    <div class="overlap-footer" id="overlap-footer">
 
         <button type="button"
                 id="overlap-view-record">
@@ -198,9 +198,94 @@
         </button>
 
     </div>
+        <!-- 기존 기록 상세정보 -->
+        <div class="overlap-body"
+            id="overlap-detail-body"
+            hidden>
 
+
+            <!-- 기존 기록시간 -->
+            <div class="overlap-card overlap-old">
+
+                <h3 id="overlap-detail-record-title">
+                    기존 수면 기록
+                </h3>
+
+                <p class="overlap-detail-label">수면 시작시간</p>
+
+                <strong id="overlap-detail-start"></strong>
+
+                <p class="overlap-detail-label">수면 종료시간</p>
+
+                <strong id="overlap-detail-end"></strong>
+
+            </div>
+
+
+            <!-- 수면 지속시간 -->
+            <div class="overlap-detail-row">
+
+                <span>수면 지속시간</span>
+
+                <strong id="overlap-detail-duration"></strong>
+
+            </div>
+
+
+            <!-- 기록 방법 -->
+            <div class="overlap-detail-row">
+
+                <span>기록 방법</span>
+
+                <strong id="overlap-detail-source"></strong>
+
+            </div>
+
+
+            <!-- 메모 -->
+            <div class="overlap-detail-memo">
+
+                <h3>메모</h3>
+
+                <p id="overlap-detail-memo"></p>
+
+            </div>
+
+
+            <!-- 상세정보 안내 -->
+            <p id="overlap-detail-note">
+                신규 입력 내용은 그대로 유지됩니다.
+            </p>
+
+        </div>
+
+
+        <!-- 상세정보 하단 버튼 -->
+        <div class="overlap-footer"
+            id="overlap-detail-footer"
+            hidden>
+
+            <button type="button"
+                    id="overlap-detail-back">
+
+                돌아가기
+
+            </button>
+
+            <button type="button"
+                    id="overlap-detail-edit"
+                    disabled>
+
+                기록 수정
+
+            </button>
+
+        </div>
 </dialog>
 <script>
+
+    // 현재 중복 알림창에 표시된 데이터
+    let overlapData = null;
 
     // 기존 기록과 신규 기록 공통 날짜 및 시간 표시
     function setOverlapTime(type, startDate, startTime,
@@ -273,6 +358,28 @@
     }
 // 공통 중복 알림창 실행
 function showOverlapNotice(data) {
+
+    // 현재 중복 기록 데이터 보관
+    overlapData = data;
+
+
+    // 중복 비교 화면 표시
+    $("#overlap-body, #overlap-footer")
+        .prop("hidden", false);
+
+
+    // 기존 기록 상세화면 숨기기
+    $("#overlap-detail-body, #overlap-detail-footer")
+        .prop("hidden", true);
+
+
+    $("#overlap-modal").attr(
+        "aria-describedby",
+        "overlap-message"
+    );
+
+
+    // 아래 기존 소스코드 유지
 
 
     // 1. 알림창 제목 및 오류 메시지
@@ -373,8 +480,20 @@ function showOverlapNotice(data) {
     $("#overlap-multiple").prop("hidden", true);
 
 
-    // 기존 기록 확인 버튼은 다음 단계에서 연결
-    $("#overlap-view-record").prop("disabled", true);
+    // 기존 기록 확인 버튼 활성화
+    $("#overlap-view-record").prop("disabled", false);
+
+
+    // 실시간 수면 중인 경우 버튼 문구 변경
+    if (oldRecord.is_running) {
+
+        $("#overlap-view-record").text("실시간 수면 확인");
+
+    } else {
+
+        $("#overlap-view-record").text("기존 기록 확인");
+
+    }
 
 
     // 8. 커스텀 알림창 실행
@@ -393,5 +512,293 @@ $("#overlap-close, #overlap-change-time").on("click", function() {
 });
 
 
+// 기존 기록 확인 버튼 클릭
+$("#overlap-view-record").on("click", function() {
 
+
+    // 중복 기록 정보 확인
+    if (overlapData === null) return;
+
+
+    // 조회할 중복 기록 정보 저장
+    let requestedData = overlapData;
+
+
+    // 조회할 기록 번호
+    let sleepId = requestedData.sleep_id;
+
+
+    // 기본 조회 주소
+    let detailUrl = "{% url 'record:sleep_detail' %}";
+
+
+    // 실시간 수면이면 현재 상태 조회 주소 사용
+    if (requestedData.old_record.is_running) {
+
+        detailUrl = "{% url 'record:sleep_timer_state' %}";
+
+    }
+
+
+    // 중복 클릭 방지
+    $(this).prop("disabled", true);
+
+
+    // 기존 수면 기록 조회
+    $.ajax({
+
+        url: detailUrl,
+
+        type: "GET",
+
+        data: {
+            sleep_id: sleepId
+        },
+
+        dataType: "json",
+
+        cache: false,
+
+
+        // 조회 성공
+        success: function(data) {
+
+
+            // 조회 중 알림창이 닫히거나 다른 기록으로
+            // 변경된 경우 기존 응답을 표시하지 않음
+            if (
+                overlapData !== requestedData ||
+                !document.getElementById("overlap-modal").open
+            ) {
+
+                return;
+
+            }
+
+
+            if (data.success) {
+
+
+                // 실시간 수면 중복 기록 확인
+                if (requestedData.old_record.is_running) {
+
+                    if (
+                        data.running &&
+                        String(data.sleep_id) === String(sleepId)
+                    ) {
+
+                        showOverlapRecordDetail(
+                            requestedData.old_record,
+                            true
+                        );
+
+                    } else {
+
+                        $("#overlap-guide-text").text(
+                            "수면 상태가 변경되었습니다. 다시 저장해 주세요."
+                        );
+
+                    }
+
+                } else {
+
+                    // 종료된 수면 기록 상세정보 표시
+                    showOverlapRecordDetail(data, false);
+
+                }
+
+            } else {
+
+                $("#overlap-guide-text").text(data.message);
+
+            }
+
+        },
+
+
+        // 조회 실패
+        error: function(xhr) {
+
+            if (
+                overlapData !== requestedData ||
+                !document.getElementById("overlap-modal").open
+            ) {
+
+                return;
+
+            }
+
+            if (xhr.responseJSON) {
+
+                $("#overlap-guide-text").text(
+                    xhr.responseJSON.message
+                );
+
+            } else {
+
+                $("#overlap-guide-text").text(
+                    "수면 기록을 불러오지 못했습니다."
+                );
+
+            }
+
+        },
+
+
+        // 조회 완료
+        complete: function() {
+
+            if (overlapData === requestedData) {
+
+                $("#overlap-view-record")
+                    .prop("disabled", false);
+
+            }
+
+        }
+
+    });
+
+});
+
+// 기존 기록 상세정보 표시
+function showOverlapRecordDetail(data, running) {
+
+
+    // 팝업 제목 변경
+    $("#overlap-title").text("기존 수면 기록");
+
+
+    // 수면 시작시간 표시
+    $("#overlap-detail-start").text(
+        data.start_date + " " + data.start_time
+    );
+
+
+    // 실시간 수면 진행 중인 경우
+    if (running) {
+
+        $("#overlap-detail-end").text("진행 중");
+
+        $("#overlap-detail-duration").text("수면 진행 중");
+
+        $("#overlap-detail-source").text("실시간 기록");
+
+        $("#overlap-detail-memo").text(
+            "수면 종료 후 상세 기록을 확인할 수 있습니다."
+        );
+
+
+    } else {
+
+
+        // 종료시간 표시
+        $("#overlap-detail-end").text(
+            data.end_date + " " + data.end_time
+        );
+
+
+        // 초 단위를 시간, 분, 초로 변환
+        let seconds = data.duration_seconds;
+
+        let hours = Math.floor(seconds / 3600);
+
+        let minutes = Math.floor((seconds % 3600) / 60);
+
+        let remainingSeconds = seconds % 60;
+
+
+        // 지속시간 표시
+        if (seconds === 0) {
+
+            $("#overlap-detail-duration").text("1초 미만");
+
+        } else {
+
+            $("#overlap-detail-duration").text(
+                hours + "시간 " +
+                minutes + "분 " +
+                remainingSeconds + "초"
+            );
+
+        }
+
+
+        // 기록 방법 표시
+        if (data.source === "manual") {
+
+            $("#overlap-detail-source").text("직접 입력");
+
+        } else {
+
+            $("#overlap-detail-source").text("실시간 기록");
+
+        }
+
+
+        // 메모 표시
+        if (data.memo) {
+
+            $("#overlap-detail-memo").text(data.memo);
+
+        } else {
+
+            $("#overlap-detail-memo").text("등록된 메모가 없습니다.");
+
+        }
+
+    }
+
+
+    // 기존 중복 비교 화면 숨기기
+    $("#overlap-body, #overlap-footer")
+        .prop("hidden", true);
+
+
+    // 기존 기록 상세화면 표시
+    $("#overlap-detail-body, #overlap-detail-footer")
+        .prop("hidden", false);
+
+
+    $("#overlap-modal").attr(
+        "aria-describedby",
+        "overlap-detail-note"
+    );
+
+
+    // 수정 버튼은 다음 단계에서 연결
+    $("#overlap-detail-edit").prop("disabled", true);
+
+
+    $("#overlap-detail-back").focus();
+
+}
+
+// 상세 기록에서 중복 비교 화면으로 돌아가기
+$("#overlap-detail-back").on("click", function() {
+
+
+    // 제목 변경
+    $("#overlap-title").text("수면시간 확인");
+
+
+    // 상세화면 숨기기
+    $("#overlap-detail-body, #overlap-detail-footer")
+        .prop("hidden", true);
+
+
+    // 중복 비교 화면 표시
+    $("#overlap-body, #overlap-footer")
+        .prop("hidden", false);
+
+
+    $("#overlap-modal").attr(
+        "aria-describedby",
+        "overlap-message"
+    );
+
+
+    $("#overlap-view-record").focus();
+
+});
 </script>
