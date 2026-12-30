@@ -1391,3 +1391,81 @@ def record_list(request):
     # 전체 행동기록 페이지 요청
     return render(request, 'record_list.html', context)
 
+# 기저귀 개별 기록 조회
+def diaper_detail(request):
+
+    if request.method == 'GET':
+
+        # 1. 테스트 아이 및 권한 확인
+        child, error = timer_access(request)
+
+        if error is not None:
+            return error
+
+
+        # 2. HTML에서 기록 번호 가져오기
+        diaper_id = request.GET.get('diaper_id')
+
+
+        # 3. 기록 번호를 정수로 변환
+        try:
+            diaper_id = int(diaper_id)
+
+        except (ValueError, TypeError):
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+
+        # 기록 번호 범위 확인
+        if diaper_id < 1 or diaper_id > 9223372036854775807:
+
+            return JsonResponse({
+                'success': False,
+                'message': '잘못된 기록 번호입니다.'
+            }, status=400)
+
+
+        # 4. 기존 기저귀 기록 조회
+        diaper = DiaperRecord.objects.filter(
+            diaper_id=diaper_id,
+            child=child
+        ).first()
+
+
+        # 5. 기록 존재 여부 확인
+        if diaper is None:
+
+            return JsonResponse({
+                'success': False,
+                'message': '기저귀 기록을 찾을 수 없습니다.'
+            }, status=404)
+
+
+        # 6. 한국 시간으로 변환
+        record_at = timezone.localtime(diaper.record_at)
+
+
+        # 7. HTML에 전달할 데이터
+        data = {
+            'success': True,
+            'diaper_id': diaper.diaper_id,
+            'diaper_type': diaper.diaper_type,
+            'record_date': record_at.strftime('%Y-%m-%d'),
+            'record_time': record_at.strftime('%H:%M:%S'),
+            'stool_color': diaper.stool_color or ''
+        }
+
+
+        # 8. AJAX에 데이터 전달
+        return JsonResponse(data)
+
+
+    else:
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)

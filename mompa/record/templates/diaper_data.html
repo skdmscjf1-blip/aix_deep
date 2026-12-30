@@ -269,7 +269,7 @@
     if (!allowed(date.value, time.value)) {
 
         time.value = pad(Math.floor(limit/60))
-                ':' + pad(limit%60)
+                + ':' + pad(limit%60)
                 + ':00';
 
     }
