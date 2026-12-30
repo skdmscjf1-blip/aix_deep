@@ -1,0 +1,122 @@
+<!-- 행동 기록 공통 중복시간 알림창 -->
+<dialog id="overlap-modal"
+        aria-labelledby="overlap-title"
+        aria-describedby="overlap-message">
+
+
+    <!-- 1. 알림창 상단 -->
+    <div class="overlap-header">
+
+        <span id="overlap-icon" aria-hidden="true">!</span>
+
+        <h2 id="overlap-title">기록시간 확인</h2>
+
+        <button type="button"
+                id="overlap-close"
+                aria-label="닫기">
+            ×
+        </button>
+
+    </div>
+
+
+    <!-- 2. 알림창 내용 -->
+    <div class="overlap-body">
+
+
+        <!-- 오류 안내 문구 -->
+        <div class="overlap-guide">
+
+            <strong id="overlap-message"></strong>
+
+            <p id="overlap-guide-text">
+                기존 기록을 수정하거나 입력 시간을 변경해 주세요.
+            </p>
+
+        </div>
+
+
+        <!-- 3. 기존 기록과 신규 기록 비교 -->
+        <div class="overlap-compare">
+
+
+            <!-- 기존 기록 -->
+            <div class="overlap-card overlap-old">
+
+                <h3 id="overlap-old-title">기존 기록</h3>
+
+                <p id="overlap-old-date"></p>
+
+                <strong id="overlap-old-time"></strong>
+
+                <p id="overlap-old-duration"></p>
+
+            </div>
+
+
+            <!-- 새로 입력한 기록 -->
+            <div class="overlap-card overlap-new">
+
+                <h3 id="overlap-new-title">
+                    새로 입력한 기록
+                </h3>
+
+                <p id="overlap-new-date"></p>
+
+                <strong id="overlap-new-time"></strong>
+
+                <p id="overlap-new-duration"></p>
+
+            </div>
+
+        </div>
+
+
+        <!-- 4. 여러 기록이 중복된 경우 -->
+        <div id="overlap-multiple" hidden>
+
+            <div class="overlap-list-header">
+
+                <h3>기존 기록 목록</h3>
+
+                <span id="overlap-count"></span>
+
+            </div>
+
+
+            <!-- 중복된 기존 기록 목록 표시 -->
+            <div id="overlap-record-list"></div>
+
+        </div>
+
+
+        <!-- 5. 중복된 지속시간 -->
+        <div class="overlap-summary">
+
+            <span id="overlap-summary-label">
+                중복된 시간
+            </span>
+
+            <strong id="overlap-duration"></strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- 6. 알림창 하단 버튼 -->
+    <div class="overlap-footer">
+
+        <button type="button"
+                id="overlap-view-record">
+            기존 기록 확인
+        </button>
+
+        <button type="button"
+                id="overlap-change-time">
+            입력 시간 변경
+        </button>
+
+    </div>
+
+</dialog>

@@ -16,7 +16,8 @@
     </div>
     <button id="record-notice-close" type="button" aria-label="기록 안내 닫기" tabindex="-1">×</button>
 </div>
-
+<!-- 신규 공통 중복 알림창 연결 -->
+{% include "record_overlap_notice.html" %}
 <script>
 (function () {
     const toast = document.getElementById('record-notice');
