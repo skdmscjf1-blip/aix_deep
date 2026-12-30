@@ -1,3 +1,6 @@
+{% load static %}
+
+<link rel="stylesheet" href="{% static 'home/css/record_overlap_notice.css' %}">
 <!-- 행동 기록 공통 중복시간 알림창 -->
 <dialog id="overlap-modal"
         aria-labelledby="overlap-title"
@@ -268,5 +271,127 @@
         }
 
     }
+// 공통 중복 알림창 실행
+function showOverlapNotice(data) {
+
+
+    // 1. 알림창 제목 및 오류 메시지
+    $("#overlap-title").text("수면시간 확인");
+
+    $("#overlap-message").text(data.message);
+
+
+    // 2. 기존 기록과 신규 기록 데이터 가져오기
+    let oldRecord = data.old_record;
+
+    let newRecord = data.new_record;
+
+
+    // 3. 기존 기록 제목과 종료시간 표시 문구
+    let oldTitle = "기존 수면 기록";
+
+    let endLabel = "";
+
+
+    if (oldRecord.is_running) {
+
+        oldTitle = "실시간 수면 기록";
+
+        endLabel = "진행 중";
+
+        $("#overlap-guide-text").text(
+            "실시간 수면 상태를 확인하거나 입력 시간을 변경해 주세요."
+        );
+
+    } else {
+
+        $("#overlap-guide-text").text(
+            "기존 기록을 수정하거나 입력 시간을 변경해 주세요."
+        );
+
+    }
+
+
+    $("#overlap-old-title").text(oldTitle);
+
+    $("#overlap-new-title").text("새로 입력한 기록");
+
+
+    // 4. 기존 기록 날짜와 시간 표시
+    setOverlapTime(
+        "old",
+        oldRecord.start_date,
+        oldRecord.start_time,
+        oldRecord.end_date,
+        oldRecord.end_time,
+        endLabel
+    );
+
+
+    // 5. 신규 기록 날짜와 시간 표시
+    setOverlapTime(
+        "new",
+        newRecord.start_date,
+        newRecord.start_time,
+        newRecord.end_date,
+        newRecord.end_time,
+        ""
+    );
+
+
+    // 6. 기존 및 신규 기록 지속시간 표시
+    $("#overlap-old-duration").text(
+        oldRecord.duration
+    );
+
+    $("#overlap-new-duration").text(
+        newRecord.duration
+    );
+
+
+    // 7. 중복된 수면시간 표시
+    if (data.overlap_count > 1) {
+
+        $("#overlap-summary-label").text(
+            "표시 기록과 중복된 시간"
+        );
+
+    } else {
+
+        $("#overlap-summary-label").text(
+            "중복된 수면시간"
+        );
+
+    }
+
+    $("#overlap-duration").text(
+        data.overlap_duration
+    );
+
+
+    // 여러 기록 목록은 다음 단계에서 연결
+    $("#overlap-multiple").prop("hidden", true);
+
+
+    // 기존 기록 확인 버튼은 다음 단계에서 연결
+    $("#overlap-view-record").prop("disabled", true);
+
+
+    // 8. 커스텀 알림창 실행
+    document.getElementById("overlap-modal").showModal();
+
+}
+
+
+
+// X 버튼 및 입력 시간 변경 버튼
+$("#overlap-close, #overlap-change-time").on("click", function() {
+
+    // 중복 알림창만 닫기
+    document.getElementById("overlap-modal").close();
+
+});
+
+
 
 </script>
