@@ -79,6 +79,36 @@
                         <input id="feed-minutes" class="feed-number" min="1" step="1" type="number" inputmode="numeric" placeholder="지속 시간 직접 입력">
                         <span class="feed-unit">분</span>
                     </div>
+                    <!-- 기존 수유 기록 수정 시 초 단위 입력 -->
+                    <div id="feed-seconds-wrap" hidden>
+
+                        <div class="feed-number-row">
+
+                            <input id="feed-seconds"
+                                class="feed-number"
+                                type="number"
+                                min="0"
+                                max="59"
+                                step="1"
+                                inputmode="numeric"
+                                placeholder="초 입력">
+
+                            <span class="feed-unit">초</span>
+
+                        </div>
+
+                        <!-- 직접 입력 기록의 지속시간 미입력 -->
+                        <div id="feed-duration-unknown-wrap" hidden>
+
+                            <button type="button"
+                                    id="feed-duration-unknown"
+                                    class="feed-choice">
+                                잘 모르겠어요
+                            </button>
+
+                        </div>
+
+                    </div>
                     <div class="feed-presets feed-duration-presets">
                         <button type="button" class="feed-choice" data-minutes="5" aria-pressed="false">5분</button><button type="button" class="feed-choice" data-minutes="10" aria-pressed="false">10분</button><button type="button" class="feed-choice" data-minutes="15" aria-pressed="false">15분</button><button type="button" class="feed-choice" data-minutes="20" aria-pressed="false">20분</button><button type="button" class="feed-choice" data-minutes="30" aria-pressed="false">30분</button>
                     </div>
@@ -127,6 +157,11 @@
     let saving = false;
     // 수정할 기존 수유 기록
     let editRecord = null;
+    // 기존 수유 지속시간 변경 여부
+    let durationChanged = false;
+
+    // 초 입력창
+    const secondsInput = byId('seconds');
 
     // 기존 수유 기록 조회 중인지 확인
     let loadingEdit = false;
@@ -185,23 +220,176 @@
         const iso = new Date(ms + KST).toISOString();
         return {date:iso.slice(0,10), time:iso.slice(11,16), seconds:iso.slice(11,19)};
     }
-    function stamp(d,t) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)) return NaN;
-        const ms = Date.parse(d+'T'+t+':00+09:00');
-        return Number.isFinite(ms) && parts(ms).date === d ? ms : NaN;
+    function stamp(d, t) {
+
+        // 분 단위 시간은 00초 추가
+        if (t.length === 5) {
+
+            t += ':00';
+
+        }
+
+        // 날짜 및 시간 형식 검사
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+            !/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(t)) {
+
+            return NaN;
+
+        }
+
+        const ms = Date.parse(d + 'T' + t + '+09:00');
+
+        return Number.isFinite(ms) &&
+            parts(ms).date === d ? ms : NaN;
+
     }
-    function range(d, now=Date.now()) {
-        const day = stamp(d,'00:00');
+    // 변경하지 않은 시작시간의 마이크로초 보존
+    function startFraction(d, t) {
+
+        if (editRecord !== null &&
+            d === editRecord.start_date &&
+            stamp(d, t) === stamp(
+                editRecord.start_date,
+                editRecord.start_time
+            )) {
+
+            return editRecord.start_microsecond / 1000;
+
+        }
+
+        return 0;
+
+    }
+
+    // 수유 지속시간 가져오기 및 검사
+    function getDuration() {
+
+        // 1. 기존 수유 지속시간을 변경하지 않은 경우
+        if (editRecord !== null && !durationChanged) {
+
+            // 기존 지속시간 미입력
+            if (editRecord.duration_seconds === null) {
+
+                return {
+                    valid: true,
+                    ms: null,
+                    seconds: null
+                };
+
+            }
+
+
+            // 기존 수유 지속시간을 마이크로초까지 고려하여 계산
+            const originalMs =
+                stamp(editRecord.end_date, editRecord.end_time)
+                - stamp(editRecord.start_date, editRecord.start_time)
+                + (editRecord.end_microsecond
+                - editRecord.start_microsecond) / 1000;
+
+            return {
+                valid: Number.isFinite(originalMs) && originalMs > 0,
+                ms: originalMs,
+                seconds: editRecord.duration_seconds
+            };
+
+        }
+
+
+        // 2. 입력한 분과 초 가져오기
+        const m = minutes.value;
+
+        const s = editRecord !== null
+            ? secondsInput.value : '';
+
+
+        // 3. 잘못된 숫자 입력 검사
+        if (minutes.validity.badInput ||
+            (editRecord !== null && secondsInput.validity.badInput)) {
+
+            return {
+                valid: false,
+                ms: null,
+                seconds: null
+            };
+
+        }
+
+
+        // 4. 지속시간 미입력 확인
+        if (m === '' && s === '') {
+
+            return {
+                valid: editRecord === null || editRecord.source !== 'timer',
+                ms: null,
+                seconds: null
+            };
+
+        }
+
+
+        // 5. 전체 지속시간을 초 단위로 변환
+        const total = Number(m) * 60 + Number(s);
+
+
+        // 6. 유효한 지속시간인지 검사
+        const valid =
+            Number.isSafeInteger(Number(m)) &&
+            Number(m) >= 0 &&
+            Number.isSafeInteger(Number(s)) &&
+            Number(s) >= 0 &&
+            Number(s) <= 59 &&
+            total > 0 &&
+            Number.isSafeInteger(total * 1000);
+
+
+        // 7. 계산 결과 반환
+        return {
+            valid: valid,
+            ms: valid ? total * 1000 : null,
+            seconds: valid ? total : null
+        };
+
+    }
+
+
+    // 선택 가능한 시작시간 범위 계산
+    function range(d, now = Date.now()) {
+
+        const day = stamp(d, '00:00');
+
         if (!Number.isFinite(day)) return null;
-        // 지속 시간을 이미 입력했다면 그 시간이 끝날 수 있는 시작 시각만 허용
-        const duration = Number(minutes.value);
-        const offset = Number.isSafeInteger(duration) && duration>0 ? duration*MINUTE : 0;
-        const limit = Math.min(1439, Math.floor((now-offset-day)/MINUTE));
-        return limit >= 0 ? {max:limit} : null;
+
+
+        const duration = getDuration();
+
+        const offset = duration.valid && duration.ms !== null
+            ? duration.ms : 0;
+
+
+        const limit = Math.min(
+            1439,
+            Math.floor((now - offset - day) / MINUTE)
+        );
+
+        return limit >= 0 ? {max: limit} : null;
+
     }
-    function allowed(d,t) {
-        const r = range(d), s = stamp(d,t);
-        return !!r && Number.isFinite(s) && s <= stamp(d,'00:00')+r.max*MINUTE;
+
+
+    // 선택 가능한 시작시간인지 확인
+    function allowed(d, t) {
+
+        const start = stamp(d, t);
+
+        const duration = getDuration();
+
+        const offset = duration.valid && duration.ms !== null
+            ? duration.ms : 0;
+
+
+        return Number.isFinite(start) &&
+            start + (startFraction(d, t) + offset) <= Date.now();
+
     }
     function elapsedText(ms) {
         const seconds = Math.floor(ms/1000);
@@ -211,74 +399,263 @@
     function renderFields() {
         dateButton.querySelector('span').textContent = date.value || '날짜 선택';
         timeButton.querySelector('span').textContent = time.value || '시간 선택';
-        dateButton.disabled =
-            editRecord !== null || !!pending || saved;
-
-        timeButton.disabled =
-            editRecord !== null || !!pending || !date.value || saved;
+        dateButton.disabled = !!pending || saved;
+        timeButton.disabled = !!pending || !date.value || saved;
         dateButton.setAttribute('aria-label','수유 시작 날짜 '+date.value);
         timeButton.setAttribute('aria-label','수유 시작 시각 '+time.value);
     }
 
     // 입력값 체크와 종료 시각 계산. 미래 종료, 음수, 소수는 저장 불가.
-    function calculate(showMissing=false) {
+    // 수유 입력값 검사 및 종료시간 계산
+    function calculate(showMissing = false) {
 
-        // ajax 저장 중에는 입력 상태를 변경하지 않음
-        if (saving) return{valid:false};
+        // 저장 중 중복 실행 방지
+        if (saving) return {valid: false};
 
-        const start = pending ? pending.start : stamp(date.value,time.value);
+
+        // 1. 시작시간 및 지속시간 가져오기
+        const start = pending
+            ? pending.start : stamp(date.value, time.value);
+
+        const fraction = pending
+            ? 0 : startFraction(date.value, time.value);
+
+        const duration = getDuration();
+
         const raw = minutes.value;
-        const n = Number(raw), amountNumber = Number(amount.value);
-        const durationValid = raw === '' || Number.isSafeInteger(n) && n>0 && Number.isSafeInteger(n*MINUTE);
-        const end = pending ? pending.end : (raw!=='' && durationValid && Number.isFinite(start) && Number.isFinite(new Date(start+n*MINUTE).getTime()) ? start+n*MINUTE : null);
-        const maxMinutes = Number.isFinite(start) ? Math.max(0,Math.floor((Date.now()-start)/MINUTE)) : 0;
+
+        const n = Number(raw);
+
+        const amountNumber = Number(amount.value);
+
+
+        // 2. 종료시간 자동 계산
+        const end = pending ? pending.end :
+
+            (duration.valid &&
+            duration.ms !== null &&
+            Number.isFinite(start) &&
+            Number.isFinite(
+                new Date(start + (fraction + duration.ms)).getTime()
+            )
+
+                ? start + (fraction + duration.ms)
+                : null);
+
+
+        // 3. 선택 가능한 최대 지속시간
+        const maxMinutes = Number.isFinite(start)
+
+            ? Math.max(
+                0,
+                Math.floor((Date.now() - start - fraction) / MINUTE)
+            )
+
+            : 0;
+
         minutes.max = String(maxMinutes);
+
+
+        // 4. 지속시간 선택 버튼 상태 변경
         modal.querySelectorAll('[data-minutes]').forEach(b => {
-            b.disabled = saved || !Number.isFinite(start) || Number(b.dataset.minutes)>maxMinutes;
-            b.setAttribute('aria-pressed',String(raw!=='' && Number(b.dataset.minutes)===n));
+
+            b.disabled = saved ||
+                !Number.isFinite(start) ||
+                Number(b.dataset.minutes) > maxMinutes;
+
+            b.setAttribute('aria-pressed', String(
+                raw !== '' &&
+                Number(b.dataset.minutes) === n &&
+                (editRecord === null || Number(secondsInput.value) === 0)
+            ));
+
         });
-        // 숫자가 입력된 상태와 미측정 선택이 동시에 표시되지 않도록 합니다.
-        if (amount.value !== '' || amount.validity.badInput) amountUnknown = false;
-        amountUnknownButton.setAttribute('aria-pressed', String(amountUnknown));
+
+
+        // 5. 수유량 미측정 상태 확인
+        if (amount.value !== '' || amount.validity.badInput) {
+
+            amountUnknown = false;
+
+        }
+
+        amountUnknownButton.setAttribute(
+            'aria-pressed',
+            String(amountUnknown)
+        );
+
         amount.placeholder = amountUnknown ? '미측정' : '미입력';
-        modal.querySelectorAll('[data-amount]').forEach(b => b.setAttribute('aria-pressed',String(amount.value!=='' && Number(b.dataset.amount)===amountNumber)));
-        modal.querySelectorAll('[data-step="-10"]').forEach(b=>b.disabled=amount.value==='' || !(amountNumber>0) || saved);
-        modal.querySelectorAll('[data-method]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.method===method.value)));
+
+
+        // 6. 수유량 및 수유방법 선택 상태 표시
+        modal.querySelectorAll('[data-amount]').forEach(b => {
+
+            b.setAttribute('aria-pressed', String(
+                amount.value !== '' &&
+                Number(b.dataset.amount) === amountNumber
+            ));
+
+        });
+
+        modal.querySelectorAll('[data-step="-10"]').forEach(b => {
+
+            b.disabled = amount.value === '' ||
+                !(amountNumber > 0) || saved;
+
+        });
+
+        modal.querySelectorAll('[data-method]').forEach(b => {
+
+            b.setAttribute('aria-pressed', String(
+                b.dataset.method === method.value
+            ));
+
+        });
+
+
         byId('amount-label').textContent = '수유량 (선택)';
-        byId('amount-hint').textContent = method.value==='breast'?'모유 수유량을 모르면 잘 모르겠어요를 선택하세요. 측정한 경우만 입력하세요.':'실제로 먹은 양을 입력하거나, 잘 모르겠어요를 선택하세요.';
-        // 기존 수유 기록 조회 단계에서는 종료시간 재계산 방지
+
+        byId('amount-hint').textContent = method.value === 'breast'
+            ? '모유 수유량을 모르면 잘 모르겠어요를 선택하세요. 측정한 경우만 입력하세요.'
+            : '실제로 먹은 양을 입력하거나, 잘 모르겠어요를 선택하세요.';
+
+
+        // 7. 변경된 지속시간 표시
         if (editRecord !== null) {
 
-            error.hidden = true;
+            if (!duration.valid) {
 
-            error.textContent = '';
+                byId('real-duration').textContent = '시간 확인 필요';
 
-            save.disabled = true;
+            } else if (duration.seconds === null) {
 
-            return {valid: false};
+                byId('real-duration').textContent = '미입력';
+
+            } else if (duration.seconds === 0) {
+
+                byId('real-duration').textContent = '1초 미만';
+
+            } else {
+
+                byId('real-duration').textContent =
+                    elapsedText(duration.seconds * 1000);
+
+            }
 
         }
-        const endParts = end===null?null:parts(end);
+
+
+        // 8. 종료시간 및 지속시간 입력
+        const endParts = end === null ? null : parts(end);
+
         byId('end-date').value = endParts ? endParts.date : '';
-        byId('end-time').value = endParts ? (pending?endParts.seconds:endParts.time) : '';
-        byId('duration-seconds').value = end!==null && Number.isFinite(start) ? String(Math.floor((end-start)/1000)) : '';
-        byId('end-display').textContent = endParts ? (endParts.date!==parts(start).date?endParts.date+' ':'')+(pending?endParts.seconds:endParts.time) : '--:--';
 
+        byId('end-time').value = endParts
+
+            ? ((pending || editRecord !== null)
+                ? endParts.seconds : endParts.time)
+
+            : '';
+
+        byId('duration-seconds').value =
+            end !== null && Number.isFinite(start)
+
+            ? String(pending
+                ? Math.floor((end - start) / 1000)
+                : duration.seconds)
+
+            : '';
+
+
+        // 종료시간 화면 출력
+        byId('end-display').textContent = endParts
+
+            ? (endParts.date !== parts(start).date
+                ? endParts.date + ' ' : '') +
+            ((pending || editRecord !== null)
+                ? endParts.seconds : endParts.time)
+
+            : (editRecord !== null ? '미입력' : '--:--');
+
+
+        // 9. 입력값 오류 검사
         let msg = '';
-        if (!Number.isFinite(start)) msg = showMissing?'수유 시작 날짜와 시간을 선택해 주세요.':'';
-        else if (start>Date.now()) msg='미래 시각에는 기록할 수 없습니다.';
-        else if (!pending && (!durationValid || minutes.validity.badInput)) msg='지속 시간은 1분 이상의 정수로 입력하거나 비워 주세요.';
-        else if (!pending && raw!=='' && (end===null || end>Date.now())) msg='수유 종료 시간이 현재보다 늦습니다. 지속 시간을 줄여 주세요.';
-        else if (amount.validity.badInput || (amount.value!=='' && (!Number.isSafeInteger(amountNumber) || amountNumber<=0))) msg='수유량은 1 이상의 정수로 입력하거나 비워 주세요.';
-        else if (!pending && getFeedingTimer()) {
+
+        if (!Number.isFinite(start)) {
+
+            msg = showMissing
+                ? '수유 시작 날짜와 시간을 선택해 주세요.' : '';
+
+        } else if (start + fraction > Date.now()) {
+
+            msg = '미래 시각에는 기록할 수 없습니다.';
+
+        } else if (!pending && !duration.valid) {
+
+            msg = '유효한 수유 지속시간을 입력해 주세요. 실시간 기록은 지속시간이 필요합니다.';
+
+        } else if (!pending && duration.ms !== null &&
+                (end === null || end > Date.now())) {
+
+            msg = '수유 종료 시간이 현재보다 늦습니다. 지속 시간을 줄여 주세요.';
+
+        } else if (amount.validity.badInput ||
+                (amount.value !== '' &&
+                (!Number.isSafeInteger(amountNumber) || amountNumber <= 0))) {
+
+            msg = '수유량은 1 이상의 정수로 입력하거나 비워 주세요.';
+
+        } else if (!pending && editRecord === null && getFeedingTimer()) {
+
             const state = getFeedingTimer().get();
-            if (state.feed!==null || state.pendingFeed) msg='실시간 수유 기록을 먼저 완료해 주세요.';
-            else if (state.lastFeed && (start===state.lastFeed.start || (end!==null && start<=state.lastFeed.start && state.lastFeed.start<end) || (state.lastFeed.end!==null && start<state.lastFeed.end && (end===null?start:end)>state.lastFeed.start))) msg='최근 시연 수유 기록과 시간이 겹칩니다. 시간을 확인해 주세요.';
+
+            if (state.feed !== null || state.pendingFeed) {
+
+                msg = '실시간 수유 기록을 먼저 완료해 주세요.';
+
+            } else if (state.lastFeed &&
+                (start === state.lastFeed.start ||
+                (end !== null &&
+                start <= state.lastFeed.start &&
+                state.lastFeed.start < end) ||
+                (state.lastFeed.end !== null &&
+                start < state.lastFeed.end &&
+                (end === null ? start : end) > state.lastFeed.start))) {
+
+                msg = '최근 시연 수유 기록과 시간이 겹칩니다. 시간을 확인해 주세요.';
+
+            }
+
         }
-        if (!msg && showMissing && !method.value) msg='수유 방법을 선택해 주세요.';
-        error.textContent = msg; error.hidden = !msg;
-        save.disabled = saved || !method.value || !Number.isFinite(start) || !!msg;
-        return {start,end,valid:!save.disabled};
+
+
+        if (!msg && showMissing && !method.value) {
+
+            msg = '수유 방법을 선택해 주세요.';
+
+        }
+
+
+        // 10. 오류 및 저장 가능 여부 표시
+        error.textContent = msg;
+
+        error.hidden = !msg;
+
+
+        // DB 수정 기능 연결 전까지 수정 버튼 비활성화
+        save.disabled = editRecord !== null ||
+            saved ||
+            !method.value ||
+            !Number.isFinite(start) ||
+            !!msg;
+
+
+        return {
+            start,
+            end,
+            valid: !save.disabled
+        };
+
     }
     function closePicker() {
         if (picker.open) picker.close();
@@ -286,10 +663,38 @@
         pickerOpener = null;
     }
     function selectDate(value) {
+
         if (!range(value)) return;
+
+
+        const oldDate = date.value;
+
         date.value = value;
-        if (!allowed(date.value,time.value)) time.value = '';
-        renderFields(); calculate(); closePicker();
+
+
+        // 날짜 변경 시 초 단위는 00으로 처리
+        if (editRecord !== null &&
+            oldDate !== value &&
+            time.value) {
+
+            time.value = time.value.slice(0, 5) + ':00';
+
+        }
+
+
+        // 변경한 날짜에서 기존 시간이 불가능한 경우
+        if (!allowed(date.value, time.value)) {
+
+            time.value = '';
+
+        }
+
+        renderFields();
+
+        calculate();
+
+        closePicker();
+
     }
     function renderCalendar() {
         const today = parts(Date.now()).date;
@@ -328,8 +733,15 @@
     function renderTime() {
         const r = range(date.value);
         if(!r){body.textContent='선택 가능한 시간이 없습니다. 날짜 또는 지속 시간을 확인해 주세요.';return;}
-        let hour = allowed(date.value,time.value)?Number(time.value.slice(0,2)):Math.floor(r.max/60);
-        let minute = allowed(date.value,time.value)?Number(time.value.slice(3)):null;
+        const currentTime = time.value.slice(0, 5);
+
+        let hour = allowed(date.value, currentTime)
+            ? Number(currentTime.slice(0, 2))
+            : Math.floor(r.max / 60);
+
+        let minute = allowed(date.value, currentTime)
+            ? Number(currentTime.slice(3, 5))
+            : null;
         body.innerHTML='<div class="feed-time-preview" id="feed-preview"></div><p class="feed-range-hint" id="feed-range"></p>'+
             '<div class="feed-clock-columns"><div><span class="feed-clock-caption">시 (00~23)</span><div class="feed-time-list" data-part="hour"></div></div>'+
             '<div><span class="feed-clock-caption">분 (00~59)</span><div class="feed-time-list" data-part="minute"></div></div></div>';
@@ -363,7 +775,9 @@
                     }else{
                         const value=pad(hour)+':'+pad(n);
                         if(!allowed(date.value,value)){update();return;}
-                        time.value=value;renderFields();calculate();closePicker();
+                        time.value = editRecord !== null
+                        ? value + ':00'
+                        : value;renderFields();calculate();closePicker();
                     }
                 });list.append(b);
             }
@@ -371,7 +785,7 @@
         update();scroll('hour');scroll('minute');
     }
     function openPicker(type,button){
-        if (editRecord !== null || pending || saved) return;
+        if (pending || saved || saving) return;
         pickerOpener=button;button.setAttribute('aria-expanded','true');
         byId('picker-title').textContent=type==='date'?'수유 시작 날짜':'수유 시작 시간';
         picker.showModal();
@@ -392,6 +806,11 @@
 
         // 기존 수정 모드 초기화
         editRecord = null;
+        durationChanged = false;
+
+        minutes.min = '1';
+
+        byId('seconds-wrap').hidden = true;
 
         byId('title').textContent = '수유 기록';
 
@@ -439,6 +858,7 @@
         clearInterval(refresh);
 
         editRecord = data;
+        durationChanged = false;
 
         pending = null;
 
@@ -478,64 +898,34 @@
         byId('memo-details').open = !!data.memo;
 
 
-        // 7. 기존 종료시간 입력
-        byId('end-date').value = data.end_date || '';
+        // 7. 기존 수유 지속시간을 분과 초로 표시
+        minutes.min = '0';
 
-        byId('end-time').value = data.end_time || '';
+        minutes.value = data.duration_seconds === null
+            ? ''
+            : String(Math.floor(data.duration_seconds / 60));
 
-        byId('duration-seconds').value =
-            data.duration_seconds === null
-            ? '' : data.duration_seconds;
+        secondsInput.value = data.duration_seconds === null
+            ? ''
+            : String(data.duration_seconds % 60);
 
 
-        // 8. 기존 수유 지속시간 표시
-        byId('manual-duration').hidden = true;
+        // 8. 지속시간 수정 입력창 표시
+        byId('manual-duration').hidden = false;
+
+        byId('seconds-wrap').hidden = false;
+
+
+        // 9. 직접 입력 기록만 지속시간 미입력 허용
+        byId('duration-unknown-wrap').hidden =
+            data.source === 'timer';
 
         byId('real-duration').hidden = false;
-
-
-        if (data.duration_seconds === null) {
-
-            byId('real-duration').textContent = '미입력';
-
-        } else if (data.duration_seconds === 0) {
-
-            byId('real-duration').textContent = '1초 미만';
-
-        } else {
-
-            byId('real-duration').textContent =
-                elapsedText(data.duration_seconds * 1000);
-
-        }
-
-
-        // 9. 종료시간 화면 표시
-        if (data.end_time) {
-
-            if (data.start_date !== data.end_date) {
-
-                byId('end-display').textContent =
-                    data.end_date + ' ' + data.end_time;
-
-            } else {
-
-                byId('end-display').textContent = data.end_time;
-
-            }
-
-        } else {
-
-            byId('end-display').textContent = '미입력';
-
-        }
-
-
         // 10. 수정 모드에 맞게 화면 변경
         byId('locked').hidden = false;
 
         byId('locked').textContent =
-            '기존 기록 조회 · 시간 수정 및 저장은 다음 단계에서 연결합니다.';
+            '시작시간과 지속시간을 변경하면 종료시간이 자동 계산됩니다.';
 
         byId('discard').hidden = true;
 
@@ -544,7 +934,7 @@
         save.textContent = '수정하기';
 
         byId('message').textContent =
-            '기존 수유 기록을 불러왔습니다.';
+            '시간 변경 가능 · DB 수정 저장은 다음 단계에서 연결합니다.';
 
 
         // 11. 화면에 입력값 표시
@@ -683,10 +1073,78 @@
         const n=Math.max(0,(Number(amount.value)||0)+Number(b.dataset.step));
         amount.value=n?String(n):'';calculate();
     }));
-    modal.querySelectorAll('[data-minutes]').forEach(b=>b.addEventListener('click',()=>{
-        minutes.value=minutes.value===b.dataset.minutes?'':b.dataset.minutes;calculate();
-    }));
-    amount.addEventListener('input',()=>{amountUnknown=false;calculate();});minutes.addEventListener('input',()=>calculate());
+// 수유 지속시간 선택 버튼 클릭
+    modal.querySelectorAll('[data-minutes]').forEach(b => {
+
+        b.addEventListener('click', () => {
+
+            if (editRecord !== null) {
+
+                // 기존 기록 수정
+                minutes.value = b.dataset.minutes;
+
+                secondsInput.value = '0';
+
+                durationChanged = true;
+
+            } else {
+
+                // 기존 신규 입력 방식 유지
+                minutes.value = minutes.value === b.dataset.minutes
+                    ? '' : b.dataset.minutes;
+
+            }
+
+            calculate();
+
+        });
+
+    });
+    amount.addEventListener('input',()=>{amountUnknown=false;calculate();});
+    // 지속시간 분 직접 입력
+    minutes.addEventListener('input', () => {
+
+        if (editRecord !== null) {
+
+            durationChanged = true;
+
+        }
+
+        calculate();
+
+    });
+
+
+    // 지속시간 초 직접 입력
+    secondsInput.addEventListener('input', () => {
+
+        if (editRecord !== null) {
+
+            durationChanged = true;
+
+        }
+
+        calculate();
+
+    });
+
+
+    // 직접 입력 기록 지속시간 미측정
+    byId('duration-unknown').addEventListener('click', () => {
+
+        if (editRecord !== null && editRecord.source !== 'timer') {
+
+            minutes.value = '';
+
+            secondsInput.value = '';
+
+            durationChanged = true;
+
+            calculate();
+
+        }
+
+    });
     function close(){closePicker();modal.close();}
     modal.querySelector('.feed-close').addEventListener('click',close);
     modal.querySelector('.feed-cancel').addEventListener('click',close);
@@ -872,6 +1330,8 @@ $("#feed-form").on("submit", function(event) {
 
     // 1. form 기본 전송 방지
     event.preventDefault();
+    // DB 수정 기능 연결 전까지 수정 데이터 전송 방지
+    if (editRecord !== null) return;
 
 
     // =============================================
