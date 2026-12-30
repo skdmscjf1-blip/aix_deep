@@ -1,0 +1,107 @@
+/* =========================================
+   기록 날짜 및 시간 표시 개선
+========================================= */
+
+
+/* 시작일과 종료일이 같은 경우 */
+#overlap-modal .overlap-common-date {
+    margin: 0 0 4px;
+
+    font-size: 13px;
+    color: #60665E;
+
+    text-align: center;
+}
+
+
+/* 시작시간과 종료시간 배치 */
+#overlap-modal .overlap-time-range {
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr)
+                           auto
+                           minmax(0, 1fr);
+
+    align-items: end;
+
+    gap: 6px;
+}
+
+
+/* 시작시간과 종료시간 각각 가운데 정렬 */
+#overlap-modal .overlap-time-item {
+    min-width: 0;
+
+    text-align: center;
+}
+
+
+/* 시작일과 종료일이 다른 경우의 날짜 */
+#overlap-modal .overlap-individual-date {
+    margin: 0 0 4px;
+
+    font-size: 11px;
+    color: #60665E;
+
+    white-space: nowrap;
+}
+
+
+/* 시작시간과 종료시간 */
+#overlap-modal .overlap-time-item strong {
+    display: block;
+
+    font-size: 21px;
+    font-weight: 700;
+
+    line-height: 1.5;
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* 시작시간과 종료시간 사이의 ~ 표시 */
+#overlap-modal .overlap-time-divider {
+    font-size: 18px;
+    font-weight: 700;
+
+    line-height: 1.75;
+}
+
+
+/* 모바일 화면 */
+@media (max-width: 420px) {
+
+    #overlap-modal .overlap-common-date {
+        font-size: 12px;
+    }
+
+    #overlap-modal .overlap-individual-date {
+        font-size: 10px;
+    }
+
+    #overlap-modal .overlap-time-item strong {
+        font-size: 16px;
+    }
+
+    #overlap-modal .overlap-time-range {
+        gap: 3px;
+    }
+
+    #overlap-modal .overlap-time-divider {
+        font-size: 14px;
+    }
+
+}
+
+
+/* 좁은 화면에서 날짜 잘림 방지 */
+@media (max-width: 375px) {
+
+    #overlap-modal .overlap-compare {
+        grid-template-columns: 1fr;
+    }
+
+}

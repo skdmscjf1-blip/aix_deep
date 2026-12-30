@@ -45,26 +45,103 @@
 
                 <h3 id="overlap-old-title">기존 기록</h3>
 
-                <p id="overlap-old-date"></p>
 
-                <strong id="overlap-old-time"></strong>
+                <!-- 시작일과 종료일이 같은 경우 -->
+                <p id="overlap-old-date"
+                class="overlap-common-date">
+                </p>
 
+
+                <!-- 시작시간과 종료시간 -->
+                <div class="overlap-time-range">
+
+
+                    <!-- 기존 기록 시작일 및 시작시간 -->
+                    <div class="overlap-time-item">
+
+                        <p id="overlap-old-start-date"
+                        class="overlap-individual-date"
+                        hidden>
+                        </p>
+
+                        <strong id="overlap-old-start-time"></strong>
+
+                    </div>
+
+
+                    <span class="overlap-time-divider">~</span>
+
+
+                    <!-- 기존 기록 종료일 및 종료시간 -->
+                    <div class="overlap-time-item">
+
+                        <p id="overlap-old-end-date"
+                        class="overlap-individual-date"
+                        hidden>
+                        </p>
+
+                        <strong id="overlap-old-end-time"></strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- 기존 기록 지속시간 -->
                 <p id="overlap-old-duration"></p>
 
             </div>
 
 
+
             <!-- 새로 입력한 기록 -->
             <div class="overlap-card overlap-new">
 
-                <h3 id="overlap-new-title">
-                    새로 입력한 기록
-                </h3>
+                <h3 id="overlap-new-title">새로 입력한 기록</h3>
 
-                <p id="overlap-new-date"></p>
 
-                <strong id="overlap-new-time"></strong>
+                <!-- 시작일과 종료일이 같은 경우 -->
+                <p id="overlap-new-date"
+                class="overlap-common-date">
+                </p>
 
+
+                <!-- 시작시간과 종료시간 -->
+                <div class="overlap-time-range">
+
+
+                    <!-- 신규 기록 시작일 및 시작시간 -->
+                    <div class="overlap-time-item">
+
+                        <p id="overlap-new-start-date"
+                        class="overlap-individual-date"
+                        hidden>
+                        </p>
+
+                        <strong id="overlap-new-start-time"></strong>
+
+                    </div>
+
+
+                    <span class="overlap-time-divider">~</span>
+
+
+                    <!-- 신규 기록 종료일 및 종료시간 -->
+                    <div class="overlap-time-item">
+
+                        <p id="overlap-new-end-date"
+                        class="overlap-individual-date"
+                        hidden>
+                        </p>
+
+                        <strong id="overlap-new-end-time"></strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- 신규 기록 지속시간 -->
                 <p id="overlap-new-duration"></p>
 
             </div>
@@ -120,3 +197,76 @@
     </div>
 
 </dialog>
+<script>
+
+    // 기존 기록과 신규 기록 공통 날짜 및 시간 표시
+    function setOverlapTime(type, startDate, startTime,
+                            endDate, endTime, endLabel) {
+
+
+        // 시작시간 표시
+        $("#overlap-" + type + "-start-time").text(startTime);
+
+
+        // 종료시간 표시
+        if (endTime) {
+
+            $("#overlap-" + type + "-end-time").text(endTime);
+
+        } else {
+
+            $("#overlap-" + type + "-end-time").text(endLabel);
+
+        }
+
+
+        // 시작일과 종료일이 같은 경우
+        if (startDate == endDate && endTime) {
+
+            // 상단 가운데 날짜 표시
+            $("#overlap-" + type + "-date")
+                .text(startDate)
+                .prop("hidden", false);
+
+
+            // 각각의 시간 위 날짜 숨기기
+            $("#overlap-" + type + "-start-date")
+                .prop("hidden", true);
+
+            $("#overlap-" + type + "-end-date")
+                .prop("hidden", true);
+
+
+        } else {
+
+            // 상단 공통 날짜 숨기기
+            $("#overlap-" + type + "-date")
+                .prop("hidden", true);
+
+
+            // 시작시간 위 날짜 표시
+            $("#overlap-" + type + "-start-date")
+                .text(startDate)
+                .prop("hidden", false);
+
+
+            // 종료시간이 존재하는 경우
+            if (endTime && endDate) {
+
+                $("#overlap-" + type + "-end-date")
+                    .text(endDate)
+                    .prop("hidden", false);
+
+            } else {
+
+                $("#overlap-" + type + "-end-date")
+                    .text("")
+                    .prop("hidden", true);
+
+            }
+
+        }
+
+    }
+
+</script>
