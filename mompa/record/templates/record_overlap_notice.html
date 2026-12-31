@@ -211,11 +211,11 @@
                     기존 수면 기록
                 </h3>
 
-                <p class="overlap-detail-label">수면 시작시간</p>
+                <p class="overlap-detail-label" id="overlap-detail-start-label">수면 시작시간</p>
 
                 <strong id="overlap-detail-start"></strong>
 
-                <p class="overlap-detail-label">수면 종료시간</p>
+                <p class="overlap-detail-label"  id="overlap-detail-end-label">수면 종료시간</p>
 
                 <strong id="overlap-detail-end"></strong>
 
@@ -225,7 +225,7 @@
             <!-- 수면 지속시간 -->
             <div class="overlap-detail-row">
 
-                <span>수면 지속시간</span>
+                <span id="overlap-detail-duration-label">수면 지속시간</span>
 
                 <strong id="overlap-detail-duration"></strong>
 
@@ -238,6 +238,29 @@
                 <span>기록 방법</span>
 
                 <strong id="overlap-detail-source"></strong>
+
+            </div>
+
+            <!-- 수유 방법 -->
+            <div class="overlap-detail-row"
+                id="overlap-feeding-method-row"
+                hidden>
+
+                <span>수유 방법</span>
+
+                <strong id="overlap-detail-method"></strong>
+
+            </div>
+
+
+            <!-- 수유량 -->
+            <div class="overlap-detail-row"
+                id="overlap-feeding-amount-row"
+                hidden>
+
+                <span>수유량</span>
+
+                <strong id="overlap-detail-amount"></strong>
 
             </div>
 
@@ -440,10 +463,12 @@ function renderOverlapList(data) {
         let timeText;
 
         // 실시간 수면 진행 중
-        if (record.is_running) {
+        if (!record.end_time) {
 
             timeText = record.start_date + "\n" +
-                       startTime + " ~ 진행 중";
+                    startTime + " ~ " +
+
+                    (record.is_running ? "진행 중" : "미입력");
 
         // 시작일과 종료일이 같은 경우
         } else if (record.start_date === record.end_date) {
@@ -488,153 +513,182 @@ function renderOverlapList(data) {
     }
 
 }
-// 공통 중복 알림창 실행
-function showOverlapNotice(data) {
+    // 수면 및 수유 공통 중복 알림창
+    function showOverlapNotice(data) {
 
-    // 현재 중복 기록 데이터 보관
-    overlapData = data;
-    // 이전에 조회한 상세 기록 초기화
-    overlapDetailData = null;
-    overlapDetailTrigger = null;
+        overlapData = data;
 
+        overlapDetailData = null;
 
-    // 중복 비교 화면 표시
-    $("#overlap-body, #overlap-footer")
-        .prop("hidden", false);
+        overlapDetailTrigger = null;
 
 
-    // 기존 기록 상세화면 숨기기
-    $("#overlap-detail-body, #overlap-detail-footer")
-        .prop("hidden", true);
+        // 수면인지 수유인지 구분
+        let feeding = data.record_type === "feeding";
+
+        let name = feeding ? "수유" : "수면";
 
 
-    $("#overlap-modal").attr(
-        "aria-describedby",
-        "overlap-message"
-    );
+        // 수유 전용 CSS 적용
+        $("#overlap-modal").toggleClass(
+            "overlap-feeding", feeding
+        );
 
 
-    // 아래 기존 소스코드 유지
+        // 기본 비교화면 표시
+        $("#overlap-body, #overlap-footer")
+            .prop("hidden", false);
+
+        $("#overlap-detail-body, #overlap-detail-footer")
+            .prop("hidden", true);
+
+        $("#overlap-modal").attr(
+            "aria-describedby", "overlap-message"
+        );
 
 
-    // 1. 알림창 제목 및 오류 메시지
-    $("#overlap-title").text("수면시간 확인");
+        // 제목 및 안내 메시지
+        $("#overlap-title").text(name + "시간 확인");
 
-    $("#overlap-message").text(data.message);
-
-
-    // 2. 기존 기록과 신규 기록 데이터 가져오기
-    let oldRecord = data.old_record;
-
-    let newRecord = data.new_record;
-
-
-    // 3. 기존 기록 제목과 종료시간 표시 문구
-    let oldTitle = "기존 수면 기록";
-
-    let endLabel = "";
-
-
-    if (oldRecord.is_running) {
-
-        oldTitle = "실시간 수면 기록";
-
-        endLabel = "진행 중";
+        $("#overlap-message").text(data.message);
 
         $("#overlap-guide-text").text(
-            "실시간 수면 상태를 확인하거나 입력 시간을 변경해 주세요."
+            "기존 기록을 확인하거나 입력 시간을 변경해 주세요."
         );
 
-    } else {
 
-        $("#overlap-guide-text").text(
-            "기존 기록을 수정하거나 입력 시간을 변경해 주세요."
+        // 기존 기록과 신규 기록
+        let oldRecord = data.old_record;
+
+        let newRecord = data.new_record;
+
+        let oldTitle = "기존 " + name + " 기록";
+
+
+        // 실시간 기록인 경우
+        if (oldRecord.is_running) {
+
+            oldTitle = "실시간 " + name + " 기록";
+
+            $("#overlap-guide-text").text(
+                "실시간 " + name +
+                " 상태를 확인하거나 입력 시간을 변경해 주세요."
+            );
+
+        } else if (feeding && oldRecord.status === "pending") {
+
+            oldTitle = "입력 대기 수유 기록";
+
+        }
+
+
+        $("#overlap-old-title").text(oldTitle);
+
+        $("#overlap-new-title").text("새로 입력한 기록");
+
+
+        // 기존 기록 날짜 및 시간 표시
+        setOverlapTime(
+            "old",
+            oldRecord.start_date,
+            oldRecord.start_time,
+            oldRecord.end_date,
+            oldRecord.end_time,
+            oldRecord.is_running ? "진행 중" : "미입력"
         );
 
-    }
+
+        // 신규 기록 날짜 및 시간 표시
+        setOverlapTime(
+            "new",
+            newRecord.start_date,
+            newRecord.start_time,
+            newRecord.end_date,
+            newRecord.end_time,
+            newRecord.is_running ? "진행 중" : "미입력"
+        );
 
 
-    $("#overlap-old-title").text(oldTitle);
+        // 지속시간 표시
+        $("#overlap-old-duration").text(oldRecord.duration);
 
-    $("#overlap-new-title").text("새로 입력한 기록");
-
-
-    // 4. 기존 기록 날짜와 시간 표시
-    setOverlapTime(
-        "old",
-        oldRecord.start_date,
-        oldRecord.start_time,
-        oldRecord.end_date,
-        oldRecord.end_time,
-        endLabel
-    );
+        $("#overlap-new-duration").text(newRecord.duration);
 
 
-    // 5. 신규 기록 날짜와 시간 표시
-    setOverlapTime(
-        "new",
-        newRecord.start_date,
-        newRecord.start_time,
-        newRecord.end_date,
-        newRecord.end_time,
-        ""
-    );
-
-
-    // 6. 기존 및 신규 기록 지속시간 표시
-    $("#overlap-old-duration").text(
-        oldRecord.duration
-    );
-
-    $("#overlap-new-duration").text(
-        newRecord.duration
-    );
-
-
-    // 7. 중복된 수면시간 표시
-    if (data.overlap_count > 1) {
-
+        // 중복시간 표시
         $("#overlap-summary-label").text(
-            "전체 중복시간"
+
+            data.overlap_count > 1
+
+                ? "전체 중복시간"
+
+                : "중복된 " + name + "시간"
+
         );
 
-    } else {
+        $("#overlap-duration").text(data.overlap_duration);
 
-        $("#overlap-summary-label").text(
-            "중복된 수면시간"
+
+        // 여러 중복 기록 목록 표시
+        renderOverlapList(data);
+
+
+        // 수유 종료시간을 모르는 경우
+        if (feeding && data.overlap_duration === "계산 불가") {
+
+            $("#overlap-guide-text").text(
+                "종료시간을 모르는 기록이 있어 중복 지속시간은 계산할 수 없어요. 기존 기록을 확인하거나 입력 시간을 변경해 주세요."
+            );
+
+        }
+
+
+        // 기존 기록 확인 버튼
+        $("#overlap-view-record")
+            .prop("disabled", false)
+            .text(
+                oldRecord.is_running
+
+                    ? "실시간 " + name + " 확인"
+
+                    : "기존 기록 확인"
+            );
+
+
+        // 상세화면 항목 제목 설정
+        $("#overlap-detail-record-title")
+            .text("기존 " + name + " 기록");
+
+        $("#overlap-detail-start-label")
+            .text(name + " 시작시간");
+
+        $("#overlap-detail-end-label")
+            .text(name + " 종료시간");
+
+        $("#overlap-detail-duration-label")
+            .text(name + " 지속시간");
+
+
+        // 수유 전용 정보 표시
+        $("#overlap-feeding-method-row, #overlap-feeding-amount-row")
+            .prop("hidden", !feeding);
+
+
+        // 수유 수정 연결 전까지 수정 버튼 숨기기
+        $("#overlap-detail-edit").prop("hidden", feeding);
+
+        $("#overlap-detail-footer")
+            .toggleClass("overlap-many", feeding);
+
+        $("#overlap-detail-note").text(
+            "신규 입력 내용은 그대로 유지됩니다."
         );
 
-    }
 
-    $("#overlap-duration").text(
-        data.overlap_duration
-    );
-
-
-    // 여러 중복 기록 목록 표시
-    renderOverlapList(data);
-
-
-    // 기존 기록 확인 버튼 활성화
-    $("#overlap-view-record").prop("disabled", false);
-
-
-    // 실시간 수면 중인 경우 버튼 문구 변경
-    if (oldRecord.is_running) {
-
-        $("#overlap-view-record").text("실시간 수면 확인");
-
-    } else {
-
-        $("#overlap-view-record").text("기존 기록 확인");
+        // 팝업 실행
+        document.getElementById("overlap-modal").showModal();
 
     }
-
-
-    // 8. 커스텀 알림창 실행
-    document.getElementById("overlap-modal").showModal();
-
-}
 
 
 
@@ -676,6 +730,17 @@ $("#overlap-modal").on("click",
 
     // 선택된 기록이 없으면 종료
     if (!selectedRecord) return;
+
+    // 수유 기록인 경우
+    if (requestedData.record_type === "feeding") {
+
+        overlapDetailTrigger = $(this);
+
+        showFeedingOverlapDetail(selectedRecord);
+
+        return;
+
+}
 
     // 선택한 기록 번호
     let sleepId = selectedRecord.sleep_id;
@@ -737,7 +802,7 @@ $("#overlap-modal").on("click",
 
 
                 // 실시간 수면 중복 기록 확인
-                if (requestedData.old_record.is_running) {
+                if (selectedRecord.old_record.is_running) {
 
                     if (
                         data.running &&
@@ -817,6 +882,73 @@ $("#overlap-modal").on("click",
     });
 
 });
+
+// 기존 수유 기록 상세정보 표시
+function showFeedingOverlapDetail(data) {
+
+    let record = data.old_record;
+
+
+    // 팝업 제목
+    $("#overlap-title").text("기존 수유 기록");
+
+
+    // 수유 시작시간
+    $("#overlap-detail-start").text(
+        record.start_date + " " + record.start_time
+    );
+
+
+    // 수유 종료시간
+    if (record.end_time) {
+
+        $("#overlap-detail-end").text(
+            record.end_date + " " + record.end_time
+        );
+
+    } else {
+
+        $("#overlap-detail-end").text(
+            record.is_running ? "진행 중" : "미입력"
+        );
+
+    }
+
+
+    // 상세정보 표시
+    $("#overlap-detail-duration").text(record.duration);
+
+    $("#overlap-detail-source").text(record.source);
+
+    $("#overlap-detail-method").text(record.method);
+
+    $("#overlap-detail-amount").text(record.amount);
+
+    $("#overlap-detail-memo").text(
+        record.memo || "등록된 메모가 없습니다."
+    );
+
+    $("#overlap-detail-note").text(
+        "중복 검사 시점의 기록입니다. 신규 입력 내용은 그대로 유지됩니다."
+    );
+
+
+    // 비교 화면 숨기기
+    $("#overlap-body, #overlap-footer")
+        .prop("hidden", true);
+
+
+    // 상세 화면 표시
+    $("#overlap-detail-body, #overlap-detail-footer")
+        .prop("hidden", false);
+
+    $("#overlap-modal").attr(
+        "aria-describedby", "overlap-detail-note"
+    );
+
+    $("#overlap-detail-back").focus();
+
+}
 
 // 기존 기록 상세정보 표시
 function showOverlapRecordDetail(data, running) {
@@ -959,7 +1091,15 @@ $("#overlap-detail-back").on("click", function() {
 
 
     // 제목 변경
-    $("#overlap-title").text("수면시간 확인");
+    $("#overlap-title").text(
+
+    overlapData.record_type === "feeding"
+
+        ? "수유시간 확인"
+
+        : "수면시간 확인"
+
+);
 
 
     // 상세화면 숨기기

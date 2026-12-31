@@ -2160,6 +2160,32 @@ $("#feed-form").on("submit", function(event) {
 
         error: function(xhr) {
 
+            error: function(xhr) {
+
+            // Django에서 전달한 오류 데이터
+            let data = xhr.responseJSON;
+
+
+            // 수유시간 중복 오류라면
+            if (
+                data &&
+                data.record_type === "feeding" &&
+                data.old_record &&
+                data.new_record
+            ) {
+
+                $("#feed-message").text(data.message);
+
+                // 공통 중복 알림창 실행
+                showOverlapNotice(data);
+
+                return;
+
+            }
+
+
+            // 아래 기존 오류 처리 소스코드 유지
+
             // 서버가 JSON 오류 응답을 반환했는지 확인
             if (xhr.responseJSON != null) {
 

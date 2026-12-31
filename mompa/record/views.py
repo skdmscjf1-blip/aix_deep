@@ -275,7 +275,31 @@ def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
 
     return JsonResponse(data, status=400)
 
+#---------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------
+# 수유 중복 알림창에 전달할 데이터 만들기
+def feeding_overlap_record_data(start_at, end_at, status='completed'):
 
+    # 기존 공통 시간 데이터 생성 함수 사용
+    data = overlap_record_data(start_at, end_at)
+
+    # 수유 진행 상태 확인
+    data['is_running'] = status == 'running'
+
+    data['status'] = status
+
+    # 종료시간이 없는 경우
+    if end_at is None:
+
+        if data['is_running']:
+
+            data['duration'] = '수유 진행 중'
+
+        else:
+
+            data['duration'] = '지속시간 미입력'
+
+    return data
 
 #---------------------------------------------------------------------------------------------------------------------------------------------
 #---------------------------------------------------------------------------------------------------------------------------------------------
@@ -346,22 +370,171 @@ def feeding_overlap_check(child, start_at, end_at, feed_id=None):
         )
 
 
-    # 5. 중복 기록 존재 여부 확인
-    if finished.exists() or running.exists() or unknown.exists():
+        # 5. 모든 중복 수유 기록 가져오기
+    overlaps = list(finished) + list(running) + list(unknown)
 
-        return JsonResponse({
+    if not overlaps:
 
-            'success': False,
+        return None
 
-            'record_type': 'feeding',
+    overlap_records = []
 
-            'message': '기존 수유 기록과 시간이 겹칩니다. 기존 기록을 확인하거나 입력 시간을 변경해 주세요.'
+    intervals = []
 
-        }, status=400)
+    # 신규 수유 종료시간을 모르는지 확인
+    unknown_duration = end_at is None
 
 
-    # 6. 중복 기록 없음
-    return None
+    # 6. 중복 기록 하나씩 검사
+    for feed in overlaps:
+
+        old_record = feeding_overlap_record_data(
+            feed.start_at,
+            feed.end_at,
+            feed.status
+        )
+
+        # 상세정보 추가
+        old_record['source'] = feed.get_source_display()
+
+        old_record['method'] = feed.get_method_display() or '미입력'
+
+        if feed.amount_ml is not None:
+
+            old_record['amount'] = str(feed.amount_ml) + ' mL'
+
+        else:
+
+            old_record['amount'] = '미입력'
+
+        old_record['memo'] = feed.memo
+
+
+        # 종료시간을 모르는 기록이 포함된 경우
+        if end_at is None or (
+            feed.end_at is None and feed.status != 'running'
+        ):
+
+            duration = '계산 불가'
+
+            unknown_duration = True
+
+
+        else:
+
+            # 실제 중복 시작시간
+            overlap_start = max(feed.start_at, start_at)
+
+            # 실제 중복 종료시간
+            overlap_end = end_at
+
+            if feed.end_at is not None:
+
+                overlap_end = min(feed.end_at, end_at)
+
+            if overlap_start >= overlap_end:
+
+                continue
+
+            intervals.append(
+                (overlap_start, overlap_end)
+            )
+
+            duration = overlap_duration_text(
+                (overlap_end - overlap_start).total_seconds()
+            )
+
+
+        # 중복 기록 리스트에 추가
+        overlap_records.append({
+
+            'feed_id': feed.feed_id,
+
+            'old_record': old_record,
+
+            'overlap_duration': duration
+
+        })
+
+
+    if not overlap_records:
+
+        return None
+
+
+    # 7. 전체 중복시간 계산
+    if unknown_duration:
+
+        total_text = '계산 불가'
+
+    else:
+
+        intervals.sort()
+
+        merged_start, merged_end = intervals[0]
+
+        total_seconds = 0
+
+        for current_start, current_end in intervals[1:]:
+
+            if current_start <= merged_end:
+
+                merged_end = max(merged_end, current_end)
+
+            else:
+
+                total_seconds += (
+                    merged_end - merged_start
+                ).total_seconds()
+
+                merged_start = current_start
+
+                merged_end = current_end
+
+        total_seconds += (
+            merged_end - merged_start
+        ).total_seconds()
+
+        total_text = overlap_duration_text(total_seconds)
+
+
+    # 8. 중복 기록 개수 확인
+    first_record = overlap_records[0]
+
+    overlap_count = len(overlap_records)
+
+    message = '기존 수유 기록과 시간이 겹칩니다.'
+
+    if overlap_count > 1:
+
+        message = f'기존 수유 기록 {overlap_count}건과 시간이 겹칩니다.'
+
+
+    # 9. 알림창에 데이터 전달
+    return JsonResponse({
+
+        'success': False,
+
+        'record_type': 'feeding',
+
+        'message': message,
+
+        'feed_id': first_record['feed_id'],
+
+        'old_record': first_record['old_record'],
+
+        'new_record': feeding_overlap_record_data(
+            start_at,
+            end_at
+        ),
+
+        'overlap_count': overlap_count,
+
+        'overlap_records': overlap_records,
+
+        'overlap_duration': total_text
+
+    }, status=400)
 
 
 #---------------------------------------------------------------------------------------------------------------------------------------------
@@ -829,7 +1002,7 @@ def feeding_save(request):
             }, status=400)
 
 
-        # 종료시간이 존재하는 경우에만 검사
+                # 종료시간이 존재하는 경우에만 검사
         if end_at is not None:
 
             if start_at >= end_at:
@@ -845,18 +1018,18 @@ def feeding_save(request):
                     'success': False,
                     'message': '미래 시간은 기록할 수 없습니다.'
                 }, status=400)
-            # 수유시간 중복 검사
-            error = feeding_overlap_check(
-                child,
-                start_at,
-                end_at
-            )
 
-            # 중복된 기록이 존재하는 경우
-            if error is not None:
 
-                return error
+        # 수유시간 중복 검사
+        error = feeding_overlap_check(
+            child,
+            start_at,
+            end_at
+        )
 
+        if error is not None:
+
+            return error
 
         # 9. 수유 기록 DB 저장
         FeedingRecord.objects.create(
