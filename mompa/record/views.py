@@ -275,6 +275,95 @@ def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
 
     return JsonResponse(data, status=400)
 
+
+
+#---------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------
+# 수유 기록 공통 중복 검사
+def feeding_overlap_check(child, start_at, end_at, feed_id=None):
+
+    # 1. 해당 아이의 수유 기록 조회
+    records = FeedingRecord.objects.filter(
+        child=child,
+        status__in=['completed', 'pending', 'running']
+    )
+
+
+    # 2. 수정하는 경우 자기 자신의 기록 제외
+    if feed_id is not None:
+
+        records = records.exclude(
+            feed_id=feed_id
+        )
+
+
+    # 3. 신규 수유 종료시간을 모르는 경우
+    if end_at is None:
+
+        # 종료시간이 있는 기존 기록
+        finished = records.filter(
+            start_at__lte=start_at,
+            end_at__gt=start_at
+        )
+
+        # 실시간 수유 진행 중인 기록
+        running = records.filter(
+            status='running',
+            end_at__isnull=True,
+            start_at__lte=start_at
+        )
+
+        # 종료시간을 모르는 기존 기록
+        unknown = records.filter(
+            status='completed',
+            end_at__isnull=True,
+            start_at=start_at
+        )
+
+
+    # 4. 신규 수유 종료시간이 존재하는 경우
+    else:
+
+        # 종료시간이 있는 기존 기록
+        finished = records.filter(
+            start_at__lt=end_at,
+            end_at__gt=start_at
+        )
+
+        # 실시간 수유 진행 중인 기록
+        running = records.filter(
+            status='running',
+            end_at__isnull=True,
+            start_at__lt=end_at
+        )
+
+        # 종료시간을 모르는 기존 기록
+        unknown = records.filter(
+            status='completed',
+            end_at__isnull=True,
+            start_at__gte=start_at,
+            start_at__lt=end_at
+        )
+
+
+    # 5. 중복 기록 존재 여부 확인
+    if finished.exists() or running.exists() or unknown.exists():
+
+        return JsonResponse({
+
+            'success': False,
+
+            'record_type': 'feeding',
+
+            'message': '기존 수유 기록과 시간이 겹칩니다. 기존 기록을 확인하거나 입력 시간을 변경해 주세요.'
+
+        }, status=400)
+
+
+    # 6. 중복 기록 없음
+    return None
+
+
 #---------------------------------------------------------------------------------------------------------------------------------------------
 #---------------------------------------------------------------------------------------------------------------------------------------------
 # 수면 직접 입력 저장
@@ -756,6 +845,17 @@ def feeding_save(request):
                     'success': False,
                     'message': '미래 시간은 기록할 수 없습니다.'
                 }, status=400)
+            # 수유시간 중복 검사
+            error = feeding_overlap_check(
+                child,
+                start_at,
+                end_at
+            )
+
+            # 중복된 기록이 존재하는 경우
+            if error is not None:
+
+                return error
 
 
         # 9. 수유 기록 DB 저장
@@ -2443,6 +2543,19 @@ def feeding_update(request):
             'success': False,
             'message': '종료시간은 시작시간보다 늦어야 합니다.'
         }, status=400)
+
+    # 수유시간 중복 검사
+    error = feeding_overlap_check(
+        child,
+        start_at,
+        end_at,
+        feed_id
+    )
+
+    # 중복된 기록이 존재하는 경우
+    if error is not None:
+
+        return error
 
 
     # 11. 기존 수유 기록 수정

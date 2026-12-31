@@ -657,12 +657,28 @@ $("#overlap-modal").on("click",
     if (overlapData === null) return;
 
 
-    // 조회할 중복 기록 정보 저장
+    // 현재 중복 기록 정보
     let requestedData = overlapData;
 
+    // 기본 선택 기록
+    let selectedRecord = requestedData;
 
-    // 조회할 기록 번호
-    let sleepId = requestedData.sleep_id;
+    // 여러 기록 중 하나를 선택한 경우
+    if ($(this).hasClass("overlap-list-view")) {
+
+        let index = Number(
+            $(this).attr("data-overlap-index")
+        );
+
+        selectedRecord = requestedData.overlap_records[index];
+
+    }
+
+    // 선택된 기록이 없으면 종료
+    if (!selectedRecord) return;
+
+    // 선택한 기록 번호
+    let sleepId = selectedRecord.sleep_id;
 
 
     // 기본 조회 주소
@@ -670,15 +686,19 @@ $("#overlap-modal").on("click",
 
 
     // 실시간 수면이면 현재 상태 조회 주소 사용
-    if (requestedData.old_record.is_running) {
+    if (selectedRecord.old_record.is_running) {
 
         detailUrl = "{% url 'record:sleep_timer_state' %}";
 
     }
 
 
-    // 중복 클릭 방지
-    $(this).prop("disabled", true);
+    // 마지막으로 누른 버튼 기억
+    overlapDetailTrigger = $(this);
+
+    // 조회 중 모든 기록 확인 버튼 비활성화
+    $("#overlap-view-record, .overlap-list-view")
+        .prop("disabled", true);
 
 
     // 기존 수면 기록 조회
@@ -725,7 +745,7 @@ $("#overlap-modal").on("click",
                     ) {
 
                         showOverlapRecordDetail(
-                            requestedData.old_record,
+                            selectedRecord.old_record,
                             true
                         );
 
@@ -787,7 +807,7 @@ $("#overlap-modal").on("click",
 
             if (overlapData === requestedData) {
 
-                $("#overlap-view-record")
+                $("#overlap-view-record, .overlap-list-view")
                     .prop("disabled", false);
 
             }
