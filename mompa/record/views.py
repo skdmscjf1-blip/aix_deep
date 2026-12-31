@@ -646,7 +646,24 @@ def feeding_time_records(request):
             round(feed.end_at.timestamp() * 1000000)
             if feed.end_at is not None else None
         )
+        # 기존 수유 기록의 상세정보 가져오기
+        item['source'] = feed.get_source_display()
 
+        item['method'] = feed.get_method_display() or '미입력'
+
+        # 수유량 확인
+        if feed.amount_ml is not None:
+
+            item['amount'] = str(feed.amount_ml) + ' mL'
+
+        else:
+
+            item['amount'] = '미입력'
+
+        # 메모 가져오기
+        item['memo'] = feed.memo
+
+        # 기존 코드
         result.append(item)
 
 

@@ -979,6 +979,96 @@ function showFeedingOverlapDetail(data) {
 
 }
 
+// 다이얼에서 기존 수유 기록 상세화면 열기
+function showFeedingDialDetail(record, trigger) {
+
+    let overlapModal = document.getElementById("overlap-modal");
+
+
+    // 이미 상세창이 열려 있으면 실행하지 않음
+    if (overlapModal.open) return;
+
+
+    // 어떤 화면에서 상세창을 열었는지 구분
+    overlapData = {
+
+        record_type: "feeding",
+
+        from_dial: true
+
+    };
+
+
+    // 이전 선택 기록 초기화
+    overlapDetailData = null;
+
+    overlapFeedingId = null;
+
+
+    // 클릭했던 버튼 기억
+    overlapDetailTrigger = $(trigger);
+
+
+    // 수유 전용 디자인 적용
+    $("#overlap-modal").addClass("overlap-feeding");
+
+
+    // 상세화면 제목 설정
+    $("#overlap-detail-record-title").text("기존 수유 기록");
+
+    $("#overlap-detail-start-label").text("수유 시작시간");
+
+    $("#overlap-detail-end-label").text("수유 종료시간");
+
+    $("#overlap-detail-duration-label").text("수유 지속시간");
+
+
+    // 수유 방법 및 수유량 표시
+    $("#overlap-feeding-method-row, #overlap-feeding-amount-row")
+        .prop("hidden", false);
+
+
+    // 기존 상세정보 출력 함수 재사용
+    showFeedingOverlapDetail({
+
+        feed_id: record.feed_id,
+
+        old_record: record
+
+    });
+
+
+    // 수유 상태에 따른 안내 메시지
+    if (record.status === "running") {
+
+        $("#overlap-detail-note").text(
+            "현재 수유 중인 기록이에요. 수유를 종료하고 기록을 완료한 뒤 수정할 수 있어요."
+        );
+
+    } else if (record.status === "pending") {
+
+        $("#overlap-detail-note").text(
+            "상세정보 입력 대기 중인 기록이에요. 기록을 완료한 뒤 수정할 수 있어요."
+        );
+
+    } else {
+
+        $("#overlap-detail-note").text(
+            "시간 선택창을 열었을 때 조회한 기록입니다. 기존 입력 내용은 유지됩니다."
+        );
+
+    }
+
+
+    // 기존 기록 상세 팝업 실행
+    overlapModal.showModal();
+
+
+    // 돌아가기 버튼으로 포커스 이동
+    $("#overlap-detail-back").focus();
+
+}
+
 // 기존 기록 상세정보 표시
 function showOverlapRecordDetail(data, running) {
 
@@ -1119,6 +1209,23 @@ function showOverlapRecordDetail(data, running) {
 $("#overlap-detail-back").on("click", function() {
     // 선택한 수유 기록 번호 초기화
     overlapFeedingId = null;
+        // 다이얼에서 열린 상세창인지 확인
+    if (overlapData && overlapData.from_dial) {
+
+        // 기존 기록 상세창만 닫기
+        document.getElementById("overlap-modal").close();
+
+
+        // 기존에 클릭했던 버튼으로 이동
+        if (overlapDetailTrigger) {
+
+            overlapDetailTrigger.focus();
+
+        }
+
+        return;
+
+    }
 
     // 제목 변경
     $("#overlap-title").text(

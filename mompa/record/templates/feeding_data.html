@@ -1295,18 +1295,20 @@ function loadFeedDialRecords() {
 
 }
 
-// 중복 기록 안내 및 펼침 기능
+// 중복 기록 안내 및 기존 기록 확인
 function renderDialNotice(records) {
 
     // 중복 기록이 없으면 표시하지 않음
     if (!records.length) return;
 
 
+    // 중복 기록 안내창 생성
     let details = $(
         '<details class="feed-dial-notice"></details>'
     );
 
 
+    // 안내창 제목 생성
     let summary = $('<summary></summary>').text(
 
         '이미 기록된 수유시간이 있어요. (' +
@@ -1317,16 +1319,25 @@ function renderDialNotice(records) {
     details.append(summary);
 
 
-    // 중복된 기존 기록 목록 출력
+    // 기존 기록이 1건이면 자동으로 펼치기
+    if (records.length === 1) {
+
+        details.prop('open', true);
+
+    }
+
+
+    // 중복 기록 하나씩 출력
     for (let record of records) {
 
         let text = record.start_date + ' ' +
                    record.start_time + ' ~ ';
 
 
-        // 기존 종료시간이 존재하는 경우
+        // 종료시간이 존재하는 경우
         if (record.end_time) {
 
+            // 종료일이 시작일과 다른 경우
             if (record.start_date !== record.end_date) {
 
                 text += record.end_date + ' ';
@@ -1334,7 +1345,6 @@ function renderDialNotice(records) {
             }
 
             text += record.end_time;
-
 
         } else {
 
@@ -1347,15 +1357,37 @@ function renderDialNotice(records) {
         }
 
 
-        details.append(
+        // 기존 기록 확인 버튼 만들기
+        let recordButton = $(
+            '<button type="button" class="feed-dial-record"></button>'
+        );
 
-            $('<p></p>').text(text)
+
+        // 버튼에 기록시간 및 확인 문구 추가
+        recordButton.append(
+
+            $('<span></span>').text(text),
+
+            $('<strong></strong>').text('기존 기록 확인 ›')
 
         );
+
+
+        // 기존 기록 확인 버튼 클릭
+        recordButton.on('click', function() {
+
+            showFeedingDialDetail(record, this);
+
+        });
+
+
+        // 안내창에 버튼 추가
+        details.append(recordButton);
 
     }
 
 
+    // 시간 선택창에 안내창 표시
     $(body).append(details);
 
 }

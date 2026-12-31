@@ -376,3 +376,73 @@
     cursor: not-allowed;
 
 }
+/* 다이얼 기존 기록 확인 버튼 */
+
+#feed-modal .feed-dial-record {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 6px;
+
+    width: 100%;
+
+    min-height: 44px;
+
+    margin-top: 10px;
+
+    padding: 12px;
+
+    background: #FFFFFF;
+
+    border: 1px solid #E8D6C1;
+
+    border-radius: 8px;
+
+    color: #A26130;
+
+    font-size: 13px;
+
+    text-align: left;
+
+    cursor: pointer;
+
+}
+
+
+/* 기존 기록시간 */
+
+#feed-modal .feed-dial-record span {
+
+    color: #60665E;
+
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+/* 기존 기록 확인 문구 */
+
+#feed-modal .feed-dial-record strong {
+
+    font-size: 14px;
+
+    color: #A26130;
+
+}
+
+
+/* 마우스를 올렸을 때 */
+
+#feed-modal .feed-dial-record:hover {
+
+    background: #FAEADB;
+
+    border-color: #A26130;
+
+}
