@@ -104,23 +104,21 @@ def overlap_record_data(start_at, end_at):
 # 수면 기록 공통 중복 검사
 def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
 
-    # 종료된 수면 기록 조회
+    # 1. 종료된 수면 기록 조회
     completed_sleeps = SleepRecord.objects.filter(
         child=child,
         start_at__lt=end_at,
         end_at__gt=start_at
     )
 
-
-    # 진행 중인 수면 기록 조회
+    # 2. 진행 중인 수면 기록 조회
     running_sleeps = SleepRecord.objects.filter(
         child=child,
         start_at__lt=end_at,
         end_at__isnull=True
     )
 
-
-    # 수정하는 경우 자기 자신의 기록 제외
+    # 3. 수정하는 경우 자기 자신의 기록 제외
     if sleep_id is not None:
 
         completed_sleeps = completed_sleeps.exclude(
@@ -131,58 +129,115 @@ def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
             sleep_id=sleep_id
         )
 
+    # 4. 중복된 모든 기록을 리스트로 만들기
+    overlaps = list(
+        completed_sleeps.order_by('start_at', 'sleep_id')
+    )
 
-    # 기존 중복 기록 조회
-    overlap = completed_sleeps.first()
+    overlaps += list(
+        running_sleeps.order_by('start_at', 'sleep_id')
+    )
 
-    if overlap is None:
-
-        overlap = running_sleeps.first()
-
-
-    # 중복 기록이 없는 경우
-    if overlap is None:
+    # 중복된 기록이 없는 경우
+    if not overlaps:
 
         return None
 
+    # 중복 기록 정보 저장 리스트
+    overlap_records = []
 
-    # 중복된 기록 개수 계산
-    overlap_count = (
-        completed_sleeps.count()
-        + running_sleeps.count()
-    )
+    # 실제 중복시간 구간 저장 리스트
+    intervals = []
 
+    # 5. 중복된 기록 하나씩 확인
+    for overlap in overlaps:
 
-    # 중복 시작시간 계산
-    overlap_start = max(
-        overlap.start_at,
-        start_at
-    )
+        # 중복 시작시간
+        overlap_start = max(overlap.start_at, start_at)
 
+        # 중복 종료시간
+        if overlap.end_at is not None:
 
-    # 중복 종료시간 계산
-    if overlap.end_at is not None:
+            overlap_end = min(overlap.end_at, end_at)
 
-        overlap_end = min(
-            overlap.end_at,
-            end_at
+        else:
+
+            overlap_end = end_at
+
+        # 실제 중복 구간이 없는 경우 제외
+        if overlap_start >= overlap_end:
+
+            continue
+
+        # 중복 지속시간 계산
+        overlap_seconds = (
+            overlap_end - overlap_start
+        ).total_seconds()
+
+        # 실제 중복 구간 보관
+        intervals.append(
+            (overlap_start, overlap_end)
         )
 
-    else:
+        # 중복 기록 정보 보관
+        overlap_records.append({
 
-        overlap_end = end_at
+            'sleep_id': overlap.sleep_id,
 
+            'old_record': overlap_record_data(
+                overlap.start_at,
+                overlap.end_at
+            ),
 
-    # 중복 지속시간 계산
-    overlap_seconds = (
-        overlap_end - overlap_start
+            'overlap_duration': overlap_duration_text(
+                overlap_seconds
+            )
+
+        })
+
+    if not overlap_records:
+
+        return None
+
+    # 6. 전체 중복시간 계산
+    intervals.sort()
+
+    merged_start, merged_end = intervals[0]
+
+    total_seconds = 0
+
+    for current_start, current_end in intervals[1:]:
+
+        # 기존 구간과 겹치는 경우
+        if current_start <= merged_end:
+
+            merged_end = max(merged_end, current_end)
+
+        # 서로 떨어져 있는 구간인 경우
+        else:
+
+            total_seconds += (
+                merged_end - merged_start
+            ).total_seconds()
+
+            merged_start = current_start
+
+            merged_end = current_end
+
+    # 마지막 중복 구간 합산
+    total_seconds += (
+        merged_end - merged_start
     ).total_seconds()
 
+    # 7. 첫 번째 중복 기록 및 전체 개수
+    first_record = overlap_records[0]
 
-    # 오류 안내 문구
+    overlap_count = len(overlap_records)
+
+    # 8. 오류 안내 메시지
     message = '기존 수면 기록과 시간이 겹칩니다.'
 
-    if overlap.end_at is None:
+    if first_record['old_record']['is_running']:
 
         message = '현재 진행 중인 수면시간과 겹칩니다.'
 
@@ -190,19 +245,20 @@ def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
 
         message = f'기존 수면 기록 {overlap_count}건과 시간이 겹칩니다.'
 
-
-    # AJAX에 전달할 데이터
+    # 9. AJAX에 전달할 데이터
     data = {
+
         'success': False,
+
         'message': message,
+
         'record_type': 'sleep',
-        'sleep_id': overlap.sleep_id,
+
+        'sleep_id': first_record['sleep_id'],
+
         'overlap_count': overlap_count,
 
-        'old_record': overlap_record_data(
-            overlap.start_at,
-            overlap.end_at
-        ),
+        'old_record': first_record['old_record'],
 
         'new_record': overlap_record_data(
             start_at,
@@ -210,8 +266,11 @@ def sleep_overlap_check(child, start_at, end_at, sleep_id=None):
         ),
 
         'overlap_duration': overlap_duration_text(
-            overlap_seconds
-        )
+            total_seconds
+        ),
+
+        'overlap_records': overlap_records
+
     }
 
     return JsonResponse(data, status=400)

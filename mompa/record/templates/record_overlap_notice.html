@@ -374,6 +374,120 @@
         }
 
     }
+
+// 목록에서 마지막으로 누른 버튼
+let overlapDetailTrigger = null;
+
+
+// 목록 시간에서 00초 생략
+function overlapListTime(time) {
+
+    if (time.length === 8 && time.slice(6) === "00") {
+
+        return time.slice(0, 5);
+
+    }
+
+    return time;
+
+}
+
+
+// 여러 중복 기록 표시
+function renderOverlapList(data) {
+
+    // 중복된 기록이 2건 이상인지 확인
+    let multiple = data.overlap_count > 1;
+
+    // 여러 기록일 때 기존 비교 카드 숨기기
+    $("#overlap-body .overlap-old, #overlap-view-record")
+        .prop("hidden", multiple);
+
+    // 여러 기록용 디자인 적용
+    $("#overlap-body .overlap-compare, #overlap-footer")
+        .toggleClass("overlap-many", multiple);
+
+    // 여러 기록 목록 표시 여부
+    $("#overlap-multiple").prop("hidden", !multiple);
+
+    // 이전 기록 목록 제거
+    $("#overlap-record-list").empty();
+
+    // 중복 기록이 1건이면 함수 종료
+    if (!multiple) return;
+
+    // 안내 문구
+    $("#overlap-guide-text").text(
+        "기존 기록을 확인하거나 입력 시간을 변경해 주세요."
+    );
+
+    // 중복 기록 개수 출력
+    $("#overlap-count").text(
+        data.overlap_count + "건"
+    );
+
+    // 중복 기록 하나씩 출력
+    for (let i = 0; i < data.overlap_records.length; i++) {
+
+        let item = data.overlap_records[i];
+
+        let record = item.old_record;
+
+        let startTime = overlapListTime(record.start_time);
+
+        let endTime = overlapListTime(record.end_time);
+
+        let timeText;
+
+        // 실시간 수면 진행 중
+        if (record.is_running) {
+
+            timeText = record.start_date + "\n" +
+                       startTime + " ~ 진행 중";
+
+        // 시작일과 종료일이 같은 경우
+        } else if (record.start_date === record.end_date) {
+
+            timeText = record.start_date + "\n" +
+                       startTime + " ~ " + endTime;
+
+        // 시작일과 종료일이 다른 경우
+        } else {
+
+            timeText = record.start_date + " " + startTime +
+                       "\n~ " +
+                       record.end_date + " " + endTime;
+
+        }
+
+        // 기록 확인 버튼 만들기
+        let button = $(
+            '<button type="button" class="overlap-list-view"></button>'
+        );
+
+        // 리스트의 몇 번째 기록인지 저장
+        button.attr("data-overlap-index", i);
+
+        // 버튼 내부 내용 추가
+        button.append(
+
+            $("<span class='overlap-list-time'></span>")
+                .text(timeText),
+
+            $("<span class='overlap-list-info'></span>")
+                .text("중복 " + item.overlap_duration),
+
+            $("<span class='overlap-list-action'></span>")
+                .text("기록 확인")
+
+        );
+
+        // 화면에 버튼 추가
+        $("#overlap-record-list").append(button);
+
+    }
+
+}
 // 공통 중복 알림창 실행
 function showOverlapNotice(data) {
 
@@ -381,6 +495,7 @@ function showOverlapNotice(data) {
     overlapData = data;
     // 이전에 조회한 상세 기록 초기화
     overlapDetailData = null;
+    overlapDetailTrigger = null;
 
 
     // 중복 비교 화면 표시
@@ -480,7 +595,7 @@ function showOverlapNotice(data) {
     if (data.overlap_count > 1) {
 
         $("#overlap-summary-label").text(
-            "표시 기록과 중복된 시간"
+            "전체 중복시간"
         );
 
     } else {
@@ -496,8 +611,8 @@ function showOverlapNotice(data) {
     );
 
 
-    // 여러 기록 목록은 다음 단계에서 연결
-    $("#overlap-multiple").prop("hidden", true);
+    // 여러 중복 기록 목록 표시
+    renderOverlapList(data);
 
 
     // 기존 기록 확인 버튼 활성화
@@ -533,7 +648,9 @@ $("#overlap-close, #overlap-change-time").on("click", function() {
 
 
 // 기존 기록 확인 버튼 클릭
-$("#overlap-view-record").on("click", function() {
+// 단일 기록 및 여러 기록 공통 사용
+$("#overlap-modal").on("click",
+    "#overlap-view-record, .overlap-list-view", function() {
 
 
     // 중복 기록 정보 확인
@@ -841,7 +958,12 @@ $("#overlap-detail-back").on("click", function() {
     );
 
 
-    $("#overlap-view-record").focus();
+    // 마지막으로 선택했던 기록 버튼으로 이동
+    if (overlapDetailTrigger) {
+
+        overlapDetailTrigger.focus();
+
+}
 
 });
 </script>
