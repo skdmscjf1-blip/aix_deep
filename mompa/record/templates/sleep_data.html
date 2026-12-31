@@ -123,6 +123,11 @@
     let originalSleep = null;
     // 기존 기록 수정 전 입력 내용 임시 보관
     let overlapSleepDraft = null;
+    // 기존 수면 기록 보관
+    let sleepDialRecords = [];
+
+    // AJAX 요청 구분 번호
+    let sleepDialRequest = 0;
     const pad = number => String(number).padStart(2, '0');
 
     // 한국 시간 기준 오늘 날짜와 현재 시각을 구함
@@ -482,6 +487,9 @@
 
     // 선택 패널 열기/닫기: 기존 수면 팝업 내부에서만 동작
     function closePicker(restoreFocus = true) {
+        // 이전 AJAX 요청 무효화
+        sleepDialRequest++;
+
         const previousField = activeField;
         if (previousField) buttons[previousField].setAttribute('aria-expanded', 'false');
         activeField = null;
@@ -507,7 +515,7 @@
             monthCursor.setUTCDate(1);
             renderCalendar();
         } else {
-            renderTime();
+            loadSleepDialRecords();
         }
         picker.querySelector('.sleep-picker-close').focus({preventScroll: true});
     }
@@ -632,101 +640,859 @@
         yesterdayButton.addEventListener('click', () => selectDate(yesterdayText));
     }
 
+// 선택한 시간의 초 단위 처리
+function sleepDialTime(side, minute) {
+
+    let current = inputs[side + '-time'].value;
+
+    if (current.slice(0, 5) === minute) {
+        return current;
+    }
+
+    return editId.value !== ''
+        ? minute + ':00'
+        : minute;
+
+}
+
+
+
+// 날짜와 시간을 마이크로초 숫자로 변환
+function sleepDialUs(side, date, time) {
+
+    let value = timestamp(date, time) * 1000;
+
+    // 변경하지 않은 기존 시간의 마이크로초 유지
+    if (
+        originalSleep &&
+        date === originalSleep[side + '_date'] &&
+        time === originalSleep[side + '_time']
+    ) {
+
+        value += originalSleep[side + '_microsecond'] || 0;
+
+    }
+
+    return value;
+
+}
+
+
+// 기본적인 시작·종료시간 검사
+function sleepDialBasicAllowed(side, date, time) {
+
+    let value = sleepDialUs(side, date, time);
+
+    let other = side === 'start' ? 'end' : 'start';
+
+    let otherValue = sleepDialUs(
+        other,
+        inputs[other + '-date'].value,
+        inputs[other + '-time'].value
+    );
+
+
+    // 올바른 시간인지 및 미래 시간인지 확인
+    if (!Number.isFinite(value) ||
+        value > Date.now() * 1000) {
+
+        return false;
+
+    }
+
+
+    // 반대편 시간이 아직 입력되지 않은 경우
+    if (!Number.isFinite(otherValue)) {
+
+        return isTimeAllowed(side, date, time);
+
+    }
+
+
+    let start = side === 'start' ? value : otherValue;
+
+    let end = side === 'end' ? value : otherValue;
+
+    return start < end &&
+           end <= Date.now() * 1000;
+
+}
+
+
+// 기존 수면 기록과 중복되는지 확인
+function sleepDialConflicts(side, date, time) {
+
+    let start = sleepDialUs(
+        'start',
+        inputs['start-date'].value,
+        inputs['start-time'].value
+    );
+
+    let end = sleepDialUs(
+        'end',
+        inputs['end-date'].value,
+        inputs['end-time'].value
+    );
+
+
+    // 현재 선택하려는 시간 반영
+    if (side === 'start') {
+
+        start = sleepDialUs(side, date, time);
+
+    } else {
+
+        end = sleepDialUs(side, date, time);
+
+    }
+
+
+    // 중복 기록 저장
+    let conflicts = [];
+
+
+    for (let record of sleepDialRecords) {
+
+        // 수정 중인 자기 자신의 기록 제외
+        if (String(record.sleep_id) === editId.value) {
+
+            continue;
+
+        }
+
+
+        let oldStart = record.start_us;
+
+        let oldEnd = record.end_us === null
+            ? Infinity
+            : record.end_us;
+
+        let overlap = false;
+
+
+        if (oldEnd <= oldStart) continue;
+
+
+        // 종료시간을 아직 입력하지 않은 경우
+        if (!Number.isFinite(end)) {
+
+            overlap = oldStart <= start &&
+                      start < oldEnd;
+
+        // 시작시간을 아직 입력하지 않은 경우
+        } else if (!Number.isFinite(start)) {
+
+            overlap = oldStart < end &&
+                      end <= oldEnd;
+
+        // 시작시간과 종료시간이 모두 존재하는 경우
+        } else {
+
+            overlap = start < oldEnd &&
+                      oldStart < end;
+
+        }
+
+
+        if (overlap) {
+
+            conflicts.push(record);
+
+        }
+
+    }
+
+    return conflicts;
+
+}
+
+// 기존 수면 기록 DB 조회
+function loadSleepDialRecords() {
+
+    let requestNumber = ++sleepDialRequest;
+
+    let side = activeField.split('-')[0];
+
+    let other = side === 'start' ? 'end' : 'start';
+
+
+    sleepDialRecords = [];
+
+    pickerBody.textContent =
+        '기존 수면 기록을 확인하고 있어요.';
+
+
+    $.ajax({
+
+        url: "{% url 'record:sleep_time_records' %}",
+
+        type: "GET",
+
+        data: {
+
+            date: inputs[side + '-date'].value,
+
+            other_date: inputs[other + '-date'].value
+
+        },
+
+        dataType: "json",
+
+        cache: false,
+
+
+        success: function(data) {
+
+            if (!picker.open ||
+                requestNumber !== sleepDialRequest) return;
+
+
+            if (!data.success) {
+
+                pickerBody.textContent = data.message;
+
+                return;
+
+            }
+
+
+            // 조회한 기존 수면 기록 보관
+            sleepDialRecords = data.records;
+
+
+            // 시간 다이얼 실행
+            renderTime();
+
+        },
+
+
+        error: function(xhr) {
+
+            if (!picker.open ||
+                requestNumber !== sleepDialRequest) return;
+
+
+            pickerBody.textContent = xhr.responseJSON
+
+                ? xhr.responseJSON.message
+
+                : '기록을 불러오지 못했어요. 시간 선택창을 다시 열어 주세요.';
+
+        }
+
+    });
+
+}
+
+// 기존 수면 기록 상세창 열기
+function openSleepDialDetail(record, data, trigger) {
+
+    let detailModal =
+        document.getElementById('overlap-modal');
+
+    if (!picker.open || detailModal.open) return;
+
+
+    // 다이얼에서 열린 상세창 표시
+    overlapData = {
+        record_type: 'sleep',
+        from_dial: true
+    };
+
+    overlapDetailData = null;
+    overlapFeedingId = null;
+    overlapDetailTrigger = $(trigger);
+
+
+    // 수유 전용 디자인 제거
+    $("#overlap-modal").removeClass("overlap-feeding");
+
+
+    // 수면 상세정보 제목 설정
+    $("#overlap-detail-record-title").text("기존 수면 기록");
+    $("#overlap-detail-start-label").text("수면 시작시간");
+    $("#overlap-detail-end-label").text("수면 종료시간");
+    $("#overlap-detail-duration-label").text("수면 지속시간");
+
+
+    // 수유 관련 항목 숨기기
+    $("#overlap-feeding-method-row, #overlap-feeding-amount-row")
+        .prop("hidden", true);
+
+
+    data.sleep_id = record.sleep_id;
+
+
+    // 기존 수면 상세정보 표시 함수 재사용
+    showOverlapRecordDetail(data, record.is_running);
+
+
+    // 수정 가능 여부 확인
+    let canEdit = !record.is_running &&
+                  overlapSleepDraft === null;
+
+    $("#overlap-detail-edit").prop("hidden", !canEdit);
+
+    $("#overlap-detail-footer")
+        .toggleClass("overlap-many", !canEdit);
+
+
+    // 안내 문구 설정
+    $("#overlap-detail-note").text(
+
+        record.is_running
+
+            ? "수면 진행 중에는 수정할 수 없어요."
+
+            : "기존 입력 내용은 그대로 유지됩니다."
+
+    );
+
+
+    detailModal.showModal();
+
+    $("#overlap-detail-back").focus();
+
+}
+
+
+// 기존 기록 확인 버튼 클릭 시 DB 조회
+function viewSleepDialRecord(record, trigger) {
+
+    if (loadingEdit) return;
+
+
+    // 진행 중인 기록은 조회한 시간정보 표시
+    if (record.is_running) {
+
+        openSleepDialDetail(record, record, trigger);
+
+        return;
+
+    }
+
+
+    let requestNumber = sleepDialRequest;
+
+    loadingEdit = true;
+
+    $(trigger).prop("disabled", true);
+
+    $("#sleep-dial-message").text("기록을 불러오는 중입니다.");
+
+
+    $.ajax({
+
+        url: "{% url 'record:sleep_detail' %}",
+
+        type: "GET",
+
+        data: {
+            sleep_id: record.sleep_id
+        },
+
+        dataType: "json",
+
+        cache: false,
+
+
+        success: function(data) {
+
+            if (!picker.open ||
+                requestNumber !== sleepDialRequest) return;
+
+
+            if (data.success) {
+
+                $("#sleep-dial-message").text("");
+
+                openSleepDialDetail(record, data, trigger);
+
+            } else {
+
+                $("#sleep-dial-message").text(data.message);
+
+            }
+
+        },
+
+
+        error: function(xhr) {
+
+            if (!picker.open ||
+                requestNumber !== sleepDialRequest) return;
+
+
+            $("#sleep-dial-message").text(
+
+                xhr.responseJSON
+
+                    ? xhr.responseJSON.message
+
+                    : "수면 기록을 불러오지 못했어요."
+
+            );
+
+        },
+
+
+        complete: function() {
+
+            loadingEdit = false;
+
+            $(trigger).prop("disabled", false);
+
+        }
+
+    });
+
+}
+
+// 중복된 기존 수면 기록 표시
+function renderSleepDialNotice(records) {
+
+    if (!records.length) return;
+
+
+    let details = $(
+        '<details class="sleep-dial-notice"></details>'
+    );
+
+
+    details.append(
+
+        $('<summary></summary>').text(
+
+            '이미 기록된 수면시간이 있어요. (' +
+            records.length + '건)'
+
+        )
+
+    );
+
+
+    // 기록이 1건이면 자동으로 펼치기
+    if (records.length === 1) {
+
+        details.prop('open', true);
+
+    }
+
+
+    for (let record of records) {
+
+        let text = record.start_date + ' ' +
+                   record.start_time + ' ~ ';
+
+
+        if (record.is_running) {
+
+            text += '진행 중';
+
+        } else {
+
+            if (record.start_date !== record.end_date) {
+
+                text += record.end_date + ' ';
+
+            }
+
+            text += record.end_time;
+
+        }
+
+
+        let button = $(
+            '<button type="button" class="sleep-dial-record"></button>'
+        );
+
+
+        button.append(
+
+            $('<span></span>').text(text),
+
+            $('<strong></strong>').text('기존 기록 확인 ›')
+
+        );
+
+
+        button.on('click', function() {
+
+            viewSleepDialRecord(record, this);
+
+        });
+
+
+        details.append(button);
+
+    }
+
+
+    details.append(
+        $('<p id="sleep-dial-message" role="status"></p>')
+    );
+
+    $(pickerBody).append(details);
+
+}
+
+// 최종 시간 선택 가능 여부
+function sleepDialAllowed(side, date, time) {
+
+    return sleepDialBasicAllowed(side, date, time) &&
+           sleepDialConflicts(side, date, time).length === 0;
+
+}
+
+
     // 24시간제: 00~23시 및 00~59분.
     // 가능한 분이 없는 시는 비활성화하고, 시 선택 후 분 범위를 다시 계산.
     // 시를 고른 뒤 분을 누르면 최종 값을 즉시 반영하고 닫음.
-    function renderTime() {
-        const side = activeField.split('-')[0];
-        const date = inputs[side + '-date'].value;
-        const initialRange = dayRange(side, date);
-        if (!initialRange) {
-            pickerBody.innerHTML = '<p class="sleep-range-hint">선택 가능한 시간이 없습니다. 날짜를 다시 선택해 주세요.</p>';
-            return;
-        }
-        pickerBody.innerHTML =
-            '<div class="sleep-time-preview"><span id="sleep-time-preview"></span><small class="sleep-time-format">시와 분을 선택해 주세요.</small></div>' +
-            '<p class="sleep-range-hint" id="sleep-allowed-range"></p>' +
-            '<div class="sleep-clock-columns">' +
-            '<div><span class="sleep-clock-caption">시 (00~23)</span><div class="sleep-time-list" data-part="hour"></div></div>' +
-            '<div><span class="sleep-clock-caption">분 (00~59)</span><div class="sleep-time-list" data-part="minute"></div></div></div>' +
-            (side === 'end' ? '<div class="sleep-picker-shortcuts"><button type="button" class="sleep-quick" id="sleep-now">지금</button></div>' : '');
+// 수면시간 다이얼 만들기
+function renderTime() {
 
-        const currentValue = inputs[activeField].value.slice(0, 5);
-        const initialValid = isTimeAllowed(side, date, currentValue);
-        let hour = initialValid ? Number(currentValue.slice(0, 2)) : Math.floor(initialRange.max / 60);
-        let minute = initialValid ? Number(currentValue.slice(3, 5)) : null;
-        const choices = {hour: Array.from({length: 24}, (_, i) => i), minute: Array.from({length: 60}, (_, i) => i)};
+    const side = activeField.split('-')[0];
 
-        function updateSelection() {
-            const range = dayRange(side, date);
-            const preview = pickerBody.querySelector('#sleep-time-preview');
-            preview.textContent = pad(hour) + ':' + (minute === null ? '--' : pad(minute));
-            pickerBody.querySelector('#sleep-allowed-range').textContent = range ?
-                '선택 가능 시간 ' + minuteText(range.min) + ' ~ ' + minuteText(range.max) :
-                '선택 가능한 시간이 없습니다. 날짜를 다시 선택해 주세요.';
-            pickerBody.querySelectorAll('.sleep-time-option').forEach(button => {
-                const option = Number(button.dataset.value);
-                const part = button.dataset.part;
-                button.disabled = part === 'hour' ? !isHourAllowed(range, option) : !isMinuteAllowed(range, hour, option);
-                button.setAttribute('aria-pressed', String(!button.disabled && option === (part === 'hour' ? hour : minute)));
-            });
-            const nowButton = pickerBody.querySelector('#sleep-now');
-            if (nowButton) {
-                const [nowDate, nowTime] = nowParts();
-                nowButton.disabled = date !== nowDate || !isTimeAllowed(side, date, nowTime);
+    const date = inputs[side + '-date'].value;
+
+
+    // 선택 가능한 시간
+    let available = [];
+
+    let availableHours = [];
+
+    // 차단된 기존 기록
+    let blockedRecords = [];
+
+
+    // 00:00 ~ 23:59 시간 검사
+    for (let h = 0; h < 24; h++) {
+
+        for (let m = 0; m < 60; m++) {
+
+            let value = pad(h) + ':' + pad(m);
+
+            let time = sleepDialTime(side, value);
+
+
+            // 기본 시간 검사
+            if (!sleepDialBasicAllowed(side, date, time)) {
+
+                continue;
+
             }
-        }
-        Object.entries(choices).forEach(function ([part, options]) {
-            const list = pickerBody.querySelector('[data-part="' + part + '"]');
-            options.forEach(function (option) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'sleep-time-option';
-                button.dataset.part = part;
-                button.dataset.value = option;
-                button.textContent = pad(option);
-                button.setAttribute('aria-label', option + (part === 'hour' ? '시' : '분'));
-                button.addEventListener('click', function () {
-                    const range = dayRange(side, date);
-                    if (part === 'hour') {
-                        if (!isHourAllowed(range, option)) { updateSelection(); return; }
-                        hour = option;
-                        if (minute !== null && isMinuteAllowed(range, hour, minute)) {
-                            applyValue(activeField, pad(hour) + ':' + pad(minute));
-                        } else {
-                            // 가능한 분을 임의로 기록하지 않고 사용자가 선택할 때까지 대기
-                            minute = null;
-                        }
-                        updateSelection();
-                        scrollSelected('minute');
-                    } else {
-                        if (!isMinuteAllowed(range, hour, option)) { updateSelection(); return; }
-                        minute = option;
-                        const value = pad(hour) + ':' + pad(minute);
-                        if (!isTimeAllowed(side, date, value)) { updateSelection(); return; }
-                        applyValue(activeField, value);
-                        closePicker();
+
+
+            // 중복 검사
+            let conflicts = sleepDialConflicts(side, date, time);
+
+
+            if (!conflicts.length) {
+
+                available.push(value);
+
+                if (!availableHours.includes(h)) {
+
+                    availableHours.push(h);
+
+                }
+
+            } else {
+
+                for (let record of conflicts) {
+
+                    if (!blockedRecords.includes(record)) {
+
+                        blockedRecords.push(record);
+
                     }
-                });
-                list.appendChild(button);
-            });
-        });
-        function scrollSelected(part) {
-            const list = pickerBody.querySelector('[data-part="' + part + '"]');
-            const selected = list.querySelector('[aria-pressed="true"]') || list.querySelector('button:not(:disabled)');
-            if (selected) list.scrollTop += selected.getBoundingClientRect().top - list.getBoundingClientRect().top - 4;
+
+                }
+
+            }
+
         }
-        updateSelection();
-        scrollSelected('hour');
-        scrollSelected('minute');
-        const nowButton = pickerBody.querySelector('#sleep-now');
-        if (nowButton) nowButton.addEventListener('click', function () {
-            const [nowDate, nowTime] = nowParts();
-            if (date !== nowDate || !isTimeAllowed(side, date, nowTime)) { updateSelection(); return; }
-            applyValue(activeField, nowTime);
-            closePicker();
-        });
+
     }
+
+
+    // 선택 가능한 시간이 없는 경우
+    if (!available.length) {
+
+        pickerBody.textContent =
+            '선택 가능한 시간이 없어요. 날짜나 시작·종료시간을 확인해 주세요.';
+
+        renderSleepDialNotice(blockedRecords);
+
+        return;
+
+    }
+
+
+    const currentValue =
+        inputs[activeField].value.slice(0, 5);
+
+    const initialValid =
+        available.includes(currentValue);
+
+
+    let hour = initialValid
+
+        ? Number(currentValue.slice(0, 2))
+
+        : availableHours[availableHours.length - 1];
+
+
+    let minute = initialValid
+
+        ? Number(currentValue.slice(3, 5))
+
+        : null;
+
+
+    // 기존 다이얼 디자인 유지
+    pickerBody.innerHTML =
+
+        '<div class="sleep-time-preview">' +
+        '<span id="sleep-time-preview"></span>' +
+        '<small class="sleep-time-format">시와 분을 선택해 주세요.</small>' +
+        '</div>' +
+
+        '<p class="sleep-range-hint">회색으로 표시된 시간은 선택할 수 없어요.</p>' +
+
+        '<div class="sleep-clock-columns">' +
+
+        '<div>' +
+        '<span class="sleep-clock-caption">시 (00~23)</span>' +
+        '<div class="sleep-time-list" data-part="hour"></div>' +
+        '</div>' +
+
+        '<div>' +
+        '<span class="sleep-clock-caption">분 (00~59)</span>' +
+        '<div class="sleep-time-list" data-part="minute"></div>' +
+        '</div>' +
+
+        '</div>' +
+
+        (side === 'end'
+            ? '<div class="sleep-picker-shortcuts"><button type="button" class="sleep-quick" id="sleep-now">지금</button></div>'
+            : '');
+
+
+    // 선택 상태 갱신
+    function updateSelection() {
+
+        pickerBody.querySelector('#sleep-time-preview').textContent =
+
+            pad(hour) + ':' +
+
+            (minute === null ? '--' : pad(minute));
+
+
+        pickerBody.querySelectorAll('.sleep-time-option').forEach(button => {
+
+            const option = Number(button.dataset.value);
+
+            const part = button.dataset.part;
+
+
+            // 선택 불가능한 시간 비활성화
+            button.disabled = part === 'hour'
+
+                ? !availableHours.includes(option)
+
+                : !available.includes(
+                    pad(hour) + ':' + pad(option)
+                );
+
+
+            button.setAttribute(
+
+                'aria-pressed',
+
+                String(
+                    !button.disabled &&
+                    option === (part === 'hour' ? hour : minute)
+                )
+
+            );
+
+        });
+
+
+        // 현재시간 버튼 검사
+        const nowButton = pickerBody.querySelector('#sleep-now');
+
+        if (nowButton) {
+
+            const [nowDate, nowTime] = nowParts();
+
+            nowButton.disabled = date !== nowDate ||
+
+                !sleepDialAllowed(
+                    side,
+                    date,
+                    sleepDialTime(side, nowTime)
+                );
+
+        }
+
+    }
+
+
+    // 선택한 시간으로 스크롤 이동
+    function scrollSelected(part) {
+
+        const list = pickerBody.querySelector(
+            '[data-part="' + part + '"]'
+        );
+
+        const selected =
+
+            list.querySelector('[aria-pressed="true"]') ||
+
+            list.querySelector('button:not(:disabled)');
+
+
+        if (selected) {
+
+            list.scrollTop +=
+
+                selected.getBoundingClientRect().top -
+
+                list.getBoundingClientRect().top - 4;
+
+        }
+
+    }
+
+
+    // 시 또는 분 버튼 생성
+    function addOptions(part, count) {
+
+        const list = pickerBody.querySelector(
+            '[data-part="' + part + '"]'
+        );
+
+
+        for (let option = 0; option < count; option++) {
+
+            const button = document.createElement('button');
+
+            button.type = 'button';
+
+            button.className = 'sleep-time-option';
+
+            button.dataset.part = part;
+
+            button.dataset.value = option;
+
+            button.textContent = pad(option);
+
+            button.setAttribute(
+                'aria-label',
+                option + (part === 'hour' ? '시' : '분')
+            );
+
+
+            button.addEventListener('click', function() {
+
+                // 선택 불가능한 버튼 차단
+                if (button.disabled) return;
+
+
+                // 시를 선택했을 때
+                if (part === 'hour') {
+
+                    hour = option;
+
+                    minute = null;
+
+                    updateSelection();
+
+                    scrollSelected('minute');
+
+
+                // 분을 선택했을 때
+                } else {
+
+                    let time = sleepDialTime(
+                        side,
+                        pad(hour) + ':' + pad(option)
+                    );
+
+
+                    // 최종 중복 검사
+                    if (!sleepDialAllowed(side, date, time)) {
+
+                        return;
+
+                    }
+
+
+                    applyValue(activeField, time);
+
+                    closePicker();
+
+                }
+
+            });
+
+            list.appendChild(button);
+
+        }
+
+    }
+
+
+    // 24시간 및 60분 버튼 생성
+    addOptions('hour', 24);
+
+    addOptions('minute', 60);
+
+
+    updateSelection();
+
+    scrollSelected('hour');
+
+    scrollSelected('minute');
+
+
+    // 기존 현재시간 버튼 유지
+    const nowButton = pickerBody.querySelector('#sleep-now');
+
+    if (nowButton) {
+
+        nowButton.addEventListener('click', function() {
+
+            const [nowDate, nowTime] = nowParts();
+
+            let time = sleepDialTime(side, nowTime);
+
+
+            if (date !== nowDate ||
+                !sleepDialAllowed(side, date, time)) {
+
+                return;
+
+            }
+
+            applyValue(activeField, time);
+
+            closePicker();
+
+        });
+
+    }
+
+
+    // 중복 기록 안내
+    renderSleepDialNotice(blockedRecords);
+
+}
+
+
+
     // ESC 키는 선택 팝업만 닫고 기록 화면은 유지
     picker.addEventListener('cancel', event => {
         event.preventDefault();

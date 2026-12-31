@@ -59,6 +59,8 @@ urlpatterns = [
 #---------------------------------------------------------------------------------------
     # 수유시간 선택용 기존 기록 조회
     path('feeding_time_records/',views.feeding_time_records,name='feeding_time_records'),
+    # 수면시간 선택용 기존 기록 조회
+    path('sleep_time_records/',views.sleep_time_records,name='sleep_time_records'),
 ]
 
 

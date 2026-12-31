@@ -157,3 +157,122 @@
         #sleep-modal .sleep-field { gap: 4px; }
         #sleep-modal .sleep-field svg { width: 15px; height: 15px; }
     }
+
+    /* 선택 불가능한 수면시간 */
+
+#sleep-modal .sleep-time-option:disabled {
+
+    background: #F5F5F3;
+
+    color: #B9BAB6;
+
+    text-decoration: line-through;
+
+    cursor: not-allowed;
+
+}
+
+
+/* 수면 중복 기록 안내창 */
+
+#sleep-modal .sleep-dial-notice {
+
+    margin-top: 14px;
+
+    padding: 12px;
+
+    border: 1px solid #DDD0EE;
+
+    border-radius: 10px;
+
+    background: #F6F2FA;
+
+    color: #73549A;
+
+    font-size: 13px;
+
+}
+
+
+/* 안내창 제목 */
+
+#sleep-modal .sleep-dial-notice summary {
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+}
+
+
+/* 기존 기록 확인 버튼 */
+
+#sleep-modal .sleep-dial-record {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 6px;
+
+    width: 100%;
+
+    min-height: 44px;
+
+    margin-top: 10px;
+
+    padding: 12px;
+
+    background: #FFFFFF;
+
+    border: 1px solid #DDD0EE;
+
+    border-radius: 8px;
+
+    color: #73549A;
+
+    text-align: left;
+
+    font-size: 13px;
+
+    cursor: pointer;
+
+}
+
+
+#sleep-modal .sleep-dial-record span {
+
+    color: #60665E;
+
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+#sleep-modal .sleep-dial-record strong {
+
+    color: #73549A;
+
+    font-size: 14px;
+
+}
+
+
+#sleep-modal .sleep-dial-record:hover {
+
+    background: #EEE8F7;
+
+    border-color: #73549A;
+
+}
+
+
+#sleep-modal #sleep-dial-message:empty {
+
+    display: none;
+
+}
