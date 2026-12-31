@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from django.utils import timezone
 from django.conf import settings
-from datetime import datetime
+from datetime import datetime,timedelta
 
 from record.models import SleepRecord,FeedingRecord,DiaperRecord
 from testprofile.models import TestChild
@@ -535,7 +535,125 @@ def feeding_overlap_check(child, start_at, end_at, feed_id=None):
         'overlap_duration': total_text
 
     }, status=400)
+#---------------------------------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------------------------------
+# 수유시간 선택창에서 사용할 기존 기록 조회
+def feeding_time_records(request):
 
+    # GET 요청인지 확인
+    if request.method != 'GET':
+
+        return JsonResponse({
+            'success': False,
+            'message': '잘못된 요청입니다.'
+        }, status=405)
+
+
+    # 테스트 아이 및 접근 권한 확인
+    child, error = timer_access(request)
+
+    if error is not None:
+
+        return error
+
+
+    # 조회할 날짜 확인
+    try:
+
+        selected = datetime.strptime(
+            request.GET.get('date', ''),
+            '%Y-%m-%d'
+        )
+
+        other_text = request.GET.get('other_date', '')
+
+        other = selected
+
+        if other_text:
+
+            other = datetime.strptime(
+                other_text,
+                '%Y-%m-%d'
+            )
+
+
+        # 조회 시작일 및 종료일 계산
+        start_at = timezone.make_aware(
+            min(selected, other)
+        )
+
+        end_at = timezone.make_aware(
+            max(selected, other) + timedelta(days=1)
+        )
+
+
+    except (ValueError, TypeError, OverflowError):
+
+        return JsonResponse({
+            'success': False,
+            'message': '조회 날짜를 확인해 주세요.'
+        }, status=400)
+
+
+    # 해당 아이의 기존 수유 기록 조회
+    records = FeedingRecord.objects.filter(
+        child=child,
+        status__in=['completed', 'pending', 'running'],
+        start_at__lt=end_at
+    )
+
+
+    # 종료시간이 존재하는 기록
+    finished = records.filter(
+        end_at__gt=start_at
+    )
+
+
+    # 실시간 수유 진행 중인 기록
+    running = records.filter(
+        status='running',
+        end_at__isnull=True
+    )
+
+
+    # 종료시간을 모르는 기록
+    unknown = records.filter(
+        status='completed',
+        end_at__isnull=True,
+        start_at__gte=start_at
+    )
+
+
+    # HTML에 전달할 기록 정보
+    result = []
+
+
+    for feed in list(finished) + list(running) + list(unknown):
+
+        item = feeding_overlap_record_data(
+            feed.start_at,
+            feed.end_at,
+            feed.status
+        )
+
+        item['feed_id'] = str(feed.feed_id)
+
+        item['start_us'] = round(
+            feed.start_at.timestamp() * 1000000
+        )
+
+        item['end_us'] = (
+            round(feed.end_at.timestamp() * 1000000)
+            if feed.end_at is not None else None
+        )
+
+        result.append(item)
+
+
+    return JsonResponse({
+        'success': True,
+        'records': result
+    })
 
 #---------------------------------------------------------------------------------------------------------------------------------------------
 #---------------------------------------------------------------------------------------------------------------------------------------------

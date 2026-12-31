@@ -312,3 +312,67 @@
     }
 
 }
+/* 수유 중복시간 안내 카드 */
+
+#feed-modal .feed-dial-notice {
+
+    margin-top: 14px;
+
+    padding: 12px;
+
+    border: 1px solid #EDD9C2;
+
+    border-radius: 10px;
+
+    background: #FFF5E8;
+
+    color: #A36532;
+
+    font-size: 13px;
+
+}
+
+
+/* 안내 카드 제목 */
+
+#feed-modal .feed-dial-notice summary {
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+}
+
+
+/* 중복 기록 목록 */
+
+#feed-modal .feed-dial-notice p {
+
+    margin: 10px 0 0;
+
+    padding: 10px;
+
+    background: #FFFFFF;
+
+    border: 1px solid #E8D6C1;
+
+    border-radius: 8px;
+
+    line-height: 1.6;
+
+}
+
+
+/* 선택 불가능한 시간 */
+
+#feed-modal .feed-time-option:disabled {
+
+    background: #F5F5F3;
+
+    color: #B9BAB6;
+
+    text-decoration: line-through;
+
+    cursor: not-allowed;
+
+}
