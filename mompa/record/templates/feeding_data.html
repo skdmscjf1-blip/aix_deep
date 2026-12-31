@@ -285,6 +285,8 @@
 
     // 수정할 기존 수유 기록
     let editRecord = null;
+    // 기존 수유 입력 내용 임시 보관
+    let overlapFeedDraft = null;
 
 
     // 기존 수유 기록 조회 중인지 확인
@@ -1517,16 +1519,16 @@ function renderCalendar() {
     }
 
     // 기존 수유 기록 수정 팝업
-    function openFeedEdit(data, trigger) {
+    function openFeedEdit(data, trigger, fromOverlap = false) {
 
         // 중복 실행 방지
-        if (modal.open || saving) return;
+        if ((modal.open && !fromOverlap) \|\| saving) return;
 
 
         // 1. 기존 입력값 초기화
         form.reset();
 
-        clearInterval(refresh);
+        if (!fromOverlap) clearInterval(refresh);
 
 
         // 수정할 데이터 저장
@@ -1536,12 +1538,12 @@ function renderCalendar() {
 
         saved = false;
 
-        opener = trigger;
+        if (!fromOverlap) opener = trigger;
 
 
         // 2. 기록 번호 입력
         byId('id').value =
-            trigger.getAttribute('data-feed-edit');
+            String(data.feed_id);
 
 
         // 기록방법 입력
@@ -1616,11 +1618,310 @@ function renderCalendar() {
 
 
         // 10. 수정 팝업 열기
-        modal.showModal();
+        if (!fromOverlap) modal.showModal();
 
         modal.querySelector('.feed-body').scrollTop = 0;
 
     }
+
+    // 임시 보관한 수유 입력 내용 복원
+    function restoreOverlapFeedDraft(notice) {
+
+        if (overlapFeedDraft === null) return;
+
+
+        closePicker();
+
+
+        // 임시 보관 데이터 가져오기
+        let draft = overlapFeedDraft;
+
+
+        // 처음 입력한 시작시간 및 종료시간 복원
+        date.value = draft.start_date;
+
+        time.value = draft.start_time;
+
+        endDate.value = draft.end_date;
+
+        endTime.value = draft.end_time;
+
+
+        // 수유 방법 및 단백질 원료 복원
+        method.value = draft.method;
+
+        selectedProtein = draft.protein;
+
+
+        // 수유량 복원
+        amount.value = draft.amount;
+
+        endUnknown = draft.end_unknown;
+
+        amountUnknown = draft.amount_unknown;
+
+
+        // 메모 복원
+        byId('memo').value = draft.memo;
+
+        byId('memo-details').open = draft.memo_open;
+
+
+        // 기존 기록 번호 및 입력 상태 복원
+        byId('id').value = draft.feed_id;
+
+        byId('source').value = draft.source;
+
+        editRecord = draft.edit_record;
+
+        pending = draft.pending;
+
+        saved = draft.saved;
+
+
+        // 버튼 표시 상태 복원
+        byId('locked').hidden = draft.locked_hidden;
+
+        byId('discard').hidden = draft.discard_hidden;
+
+
+        // 제목 및 버튼 문구 복원
+        byId('title').textContent = draft.title;
+
+        save.textContent = draft.button_text;
+
+
+        // 임시 데이터 초기화
+        overlapFeedDraft = null;
+
+
+        // 중복 기록 수정 상태 해제
+        $("#feed-modal").removeAttr("data-overlap-edit");
+
+
+        // 화면 다시 표시
+        showProtein();
+
+        renderFields();
+
+        calculate();
+
+
+        // 이전 화면 스크롤 위치 복원
+        modal.querySelector('.feed-body').scrollTop =
+            draft.scroll_top;
+
+
+        // 완료 안내 메시지
+        byId('message').textContent = notice;
+
+    }
+
+    // 중복 알림창에서 기존 수유 기록 수정
+$("#overlap-detail-edit").on("click", function() {
+
+
+    // 수유 중복 알림창인지 확인
+    if (!overlapData ||
+        overlapData.record_type !== "feeding") return;
+
+
+    // 실행 가능한 상태인지 확인
+    if (
+        !modal.open ||
+        saving ||
+        loadingEdit ||
+        overlapFeedDraft !== null ||
+        overlapFeedingId === null
+    ) {
+
+        return;
+
+    }
+
+
+    // 현재 선택한 기록 정보
+    let requestedData = overlapData;
+
+    let feedId = overlapFeedingId;
+
+    let overlapModal =
+        document.getElementById("overlap-modal");
+
+
+    // 중복 클릭 방지
+    loadingEdit = true;
+
+    $("#overlap-detail-edit").prop("disabled", true);
+
+
+    // 수정할 기존 수유 기록 조회
+    $.ajax({
+
+        url: "{% url 'record:feeding_detail' %}",
+
+        type: "GET",
+
+        data: {
+            feed_id: feedId
+        },
+
+        dataType: "json",
+
+        cache: false,
+
+
+        success: function(data) {
+
+            // 조회 도중 화면이나 선택 기록이 변경됐는지 확인
+            if (
+                overlapData !== requestedData ||
+                overlapFeedingId !== feedId ||
+                !overlapModal.open ||
+                !modal.open
+            ) {
+
+                return;
+
+            }
+
+
+            // 서버 조회 실패
+            if (!data.success) {
+
+                $("#overlap-detail-note").text(data.message);
+
+                return;
+
+            }
+
+
+            closePicker();
+
+
+            // 처음 입력했던 수유 기록 임시 저장
+            overlapFeedDraft = {
+
+                start_date: date.value,
+
+                start_time: time.value,
+
+                end_date: endDate.value,
+
+                end_time: endTime.value,
+
+                method: method.value,
+
+                protein: selectedProtein,
+
+                amount: amount.value,
+
+                end_unknown: endUnknown,
+
+                amount_unknown: amountUnknown,
+
+                memo: byId('memo').value,
+
+                memo_open: byId('memo-details').open,
+
+                feed_id: byId('id').value,
+
+                source: byId('source').value,
+
+                edit_record: editRecord,
+
+                pending: pending,
+
+                saved: saved,
+
+                locked_hidden: byId('locked').hidden,
+
+                discard_hidden: byId('discard').hidden,
+
+                title: byId('title').textContent,
+
+                button_text: save.textContent,
+
+                scroll_top:
+                    modal.querySelector('.feed-body').scrollTop
+
+            };
+
+
+            // 중복 알림창만 닫기
+            overlapModal.close();
+
+
+            // 기존 기록 수정 상태 표시
+            $("#feed-modal").attr(
+                "data-overlap-edit", "true"
+            );
+
+
+            // 기존 수유 수정 화면으로 전환
+            openFeedEdit(data, null, true);
+
+
+            // 제목 및 안내 문구 변경
+            byId('title').textContent =
+                "기존 수유 기록 수정";
+
+            byId('message').textContent =
+                "수정 후 이전 입력 화면으로 돌아갑니다.";
+
+        },
+
+
+        error: function(xhr) {
+
+            if (
+                overlapData !== requestedData ||
+                overlapFeedingId !== feedId ||
+                !overlapModal.open
+            ) {
+
+                return;
+
+            }
+
+
+            if (xhr.responseJSON) {
+
+                $("#overlap-detail-note").text(
+                    xhr.responseJSON.message
+                );
+
+            } else {
+
+                $("#overlap-detail-note").text(
+                    "수유 기록을 불러오지 못했습니다."
+                );
+
+            }
+
+        },
+
+
+        complete: function() {
+
+            loadingEdit = false;
+
+            if (
+                overlapData === requestedData &&
+                overlapFeedingId === feedId &&
+                overlapModal.open
+            ) {
+
+                $("#overlap-detail-edit")
+                    .prop("disabled", false);
+
+            }
+
+        }
+
+    });
+
+});
             // 수유 기록 수정 버튼 클릭
         $("#history-records").on("click", "[data-feed-edit]", function() {
 
@@ -1788,9 +2089,49 @@ function renderCalendar() {
         calculate();
 
     });
-    function close(){closePicker();modal.close();}
-    modal.querySelector('.feed-close').addEventListener('click',close);
-    modal.querySelector('.feed-cancel').addEventListener('click',close);
+    // 기존 팝업 닫기 함수
+    function close() {
+
+        closePicker();
+
+        modal.close();
+
+    }
+
+
+    // 사용자 닫기 및 취소 버튼 처리
+    function closeFeedInput() {
+
+        // 저장 중에는 닫기 방지
+        if (saving) return;
+
+
+        // 기존 수유 기록 수정 중인 경우
+        if (overlapFeedDraft !== null) {
+
+            restoreOverlapFeedDraft(
+                "기존 기록 수정을 취소했어요. 이전 입력 내용은 유지됩니다."
+            );
+
+            return;
+
+        }
+
+
+        // 일반 수유 팝업 닫기
+        close();
+
+    }
+
+
+    // X 버튼
+    modal.querySelector('.feed-close')
+        .addEventListener('click', closeFeedInput);
+
+
+    // 취소 버튼
+    modal.querySelector('.feed-cancel')
+        .addEventListener('click', closeFeedInput);
     modal.addEventListener('close', function() {
 
     clearInterval(refresh);
@@ -1955,12 +2296,25 @@ $("#feed-discard").click(function() {
     });
 
 });
-    // 저장 중 ESC 키로 팝업 닫기 방지
+// ESC 키 처리
 modal.addEventListener("cancel", function(event) {
 
+    // 저장 중 닫기 방지
     if (saving) {
 
         event.preventDefault();
+
+        return;
+
+    }
+
+
+    // 중복된 기존 수유 기록 수정 중
+    if (overlapFeedDraft !== null) {
+
+        event.preventDefault();
+
+        closeFeedInput();
 
     }
 
@@ -2093,6 +2447,24 @@ $("#feed-form").on("submit", function(event) {
         success: function(data) {
 
             if (data.success == true) {
+                        // 중복 알림창에서 기존 수유 기록을 수정한 경우
+                if (overlapFeedDraft !== null) {
+
+                    restoreOverlapFeedDraft(
+                        "기존 수유 기록을 수정했어요. 입력 시간을 확인하고 다시 저장해 주세요."
+                    );
+
+
+                    // 행동기록 목록 갱신
+                    if (typeof window.mompaHistoryRefresh === "function") {
+
+                        window.mompaHistoryRefresh();
+
+                    }
+
+                    return;
+
+                }
 
                 // 마지막 분유 단백질 원료 기억
                 rememberProtein();

@@ -311,6 +311,8 @@
     let overlapData = null;
     // 수정할 기존 수면 기록 보관
     let overlapDetailData = null;
+    // 수정할 기존 수유 기록 번호
+    let overlapFeedingId = null;
 
     // 기존 기록과 신규 기록 공통 날짜 및 시간 표시
     function setOverlapTime(type, startDate, startTime,
@@ -521,6 +523,9 @@ function renderOverlapList(data) {
         overlapDetailData = null;
 
         overlapDetailTrigger = null;
+
+        // 이전 수유 기록 번호 초기화
+        overlapFeedingId = null;
 
 
         // 수면인지 수유인지 구분
@@ -888,6 +893,30 @@ function showFeedingOverlapDetail(data) {
 
     let record = data.old_record;
 
+    // 수정 가능한 수유 기록인지 확인
+    let canEdit =
+
+        record.status === "completed" &&
+
+        $("#feed-modal").attr("data-overlap-edit") !== "true";
+
+
+    // 수정할 수유 기록 번호 보관
+    overlapFeedingId = canEdit
+        ? String(data.feed_id)
+        : null;
+
+
+    // 기록 수정 버튼 상태 변경
+    $("#overlap-detail-edit")
+        .prop("hidden", !canEdit)
+        .prop("disabled", !canEdit);
+
+
+    // 수정 가능 여부에 따라 하단 버튼 배치 변경
+    $("#overlap-detail-footer")
+        .toggleClass("overlap-many", !canEdit);
+
 
     // 팝업 제목
     $("#overlap-title").text("기존 수유 기록");
@@ -1088,7 +1117,8 @@ function showOverlapRecordDetail(data, running) {
 
 // 상세 기록에서 중복 비교 화면으로 돌아가기
 $("#overlap-detail-back").on("click", function() {
-
+    // 선택한 수유 기록 번호 초기화
+    overlapFeedingId = null;
 
     // 제목 변경
     $("#overlap-title").text(
